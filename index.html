@@ -4,14 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0f766e">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="المحاسبي ابن طايع">
     <title>برنامج الحسابات المتكامل - accountant-6e049</title>
     <!-- شعار المتصفح وأجهزة iOS -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f766e'/%3E%3Cstop offset='100%25' stop-color='%23115e59'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='40' fill='url(%23g)'/%3E%3Crect x='38' y='34' width='116' height='124' rx='18' fill='none' stroke='%23ffffff' stroke-width='8'/%3E%3Crect x='54' y='50' width='84' height='26' rx='6' fill='%235eead4'/%3E%3Ccircle cx='66' cy='98' r='7' fill='%23ffffff'/%3E%3Ccircle cx='96' cy='98' r='7' fill='%23ffffff'/%3E%3Ccircle cx='126' cy='98' r='7' fill='%23ffffff'/%3E%3Ccircle cx='66' cy='124' r='7' fill='%23ffffff'/%3E%3Ccircle cx='96' cy='124' r='7' fill='%23ffffff'/%3E%3Crect x='119' y='117' width='14' height='26' rx='5' fill='%235eead4'/%3E%3C/svg%3E">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f766e'/%3E%3Cstop offset='100%25' stop-color='%23115e59'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='40' fill='url(%23g)'/%3E%3Crect x='38' y='34' width='116' height='124' rx='18' fill='none' stroke='%23ffffff' stroke-width='8'/%3E%3Crect x='54' y='50' width='84' height='26' rx='6' fill='%235eead4'/%3E%3Ccircle cx='66' cy='98' r='7' fill='%23ffffff'/%3E%3Ccircle cx='96' cy='98' r='7' fill='%23ffffff'/%3E%3Ccircle cx='126' cy='98' r='7' fill='%23ffffff'/%3E%3Ccircle cx='66' cy='124' r='7' fill='%23ffffff'/%3E%3Ccircle cx='96' cy='124' r='7' fill='%23ffffff'/%3E%3Crect x='119' y='117' width='14' height='26' rx='5' fill='%235eead4'/%3E%3C/svg%3E">
-    <link rel="manifest" id="pwa-manifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+    <link rel="manifest" href="./manifest.webmanifest" id="pwa-manifest">
     <style>
         :root {
             --primary: #0f766e; --primary-dark: #115e59; --bg-light: #f1f5f9;
@@ -78,7 +79,6 @@
         tr.clickable-row { cursor: pointer; transition: background 0.15s; }
         tr.clickable-row:hover td { background: rgba(15, 118, 110, 0.08); }
 
-        /* Full Row Coloring for Inventory Status */
         tr.stock-empty td { background: rgba(220, 38, 38, 0.16); color: #991b1b; font-weight: 600; }
         tr.stock-low td { background: rgba(234, 179, 8, 0.22); color: #854d0e; font-weight: 600; }
         tr.stock-good td { background: rgba(22, 163, 74, 0.15); color: #166534; font-weight: 600; }
@@ -98,19 +98,16 @@
         .plan-card.active { border-color: var(--primary); background: rgba(15,118,110,0.1); }
         .deposit-box { background: var(--panel-bg); border: 1px dashed var(--primary); border-radius: 10px; padding: 14px; margin-top: 14px; display: none; }
 
-        /* Backup Cards */
         .backup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 14px; }
         .backup-card { background: var(--panel-bg); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
         .backup-card h3 { color: var(--primary); margin-bottom: 8px; }
         .backup-card p { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.6; }
 
-        /* Image Previews */
         .img-upload-box { border: 1px dashed var(--border); border-radius: 8px; padding: 10px; background: var(--panel-bg); text-align: center; }
         .img-preview { max-width: 100%; max-height: 90px; border-radius: 6px; margin-top: 8px; display: none; object-fit: contain; }
         .inv-logo { max-height: 70px; max-width: 160px; margin-bottom: 6px; object-fit: contain; }
         .side-logo { max-height: 60px; max-width: 120px; border-radius: 8px; margin: 0 auto 8px; display: none; object-fit: contain; background: rgba(255,255,255,0.9); padding: 4px; }
 
-        /* Invoice Design */
         .invoice-sheet { border: 1.5px solid #1e293b; border-radius: 2px; padding: 20px 18px; background: #fff; color: #1e293b; max-width: 780px; margin: 0 auto; }
         .inv-header-box { text-align: center; padding-bottom: 12px; border-bottom: 2px dotted #94a3b8; margin-bottom: 14px; }
         .inv-header-box h1 { font-size: 22px; color: #1e293b; margin-bottom: 4px; }
@@ -262,7 +259,6 @@
                 </div>
             </div>
 
-            <!-- الشاشة الرئيسية بالترتيب المطلوب -->
             <div id="page-home" class="page-view">
                 <div class="dashboard-grid">
                     <div class="card" onclick="showPage('customers')"><div class="icon">👥</div><h3>العملاء</h3></div>
@@ -277,7 +273,6 @@
                 </div>
             </div>
 
-            <!-- Backup Page (Per User) -->
             <div id="page-backup" class="page-view section-box" style="display:none;">
                 <div class="page-header">
                     <div class="page-header-right"><button class="back-arrow no-print" onclick="showPage('home')">➔</button><h2>نسخه احتياطية</h2></div>
@@ -302,7 +297,6 @@
                 </div>
             </div>
 
-            <!-- Data Settings Page -->
             <div id="page-data" class="page-view section-box" style="display:none;">
                 <div class="page-header"><div class="page-header-right"><button class="back-arrow no-print" onclick="showPage('home')">➔</button><h2>بيانات البرنامج الأساسية</h2></div></div>
                 <div class="form-grid" style="margin-bottom:18px;">
@@ -334,7 +328,6 @@
                 </div>
             </div>
 
-            <!-- Customers -->
             <div id="page-customers" class="page-view section-box" style="display:none;">
                 <div class="page-header">
                     <div class="page-header-right"><button class="back-arrow no-print" onclick="showPage('home')">➔</button><h2>العملاء</h2></div>
@@ -344,7 +337,6 @@
                 <div class="table-responsive"><table><thead><tr><th>ID</th><th>الاسم</th><th>هاتف 1</th><th>العنوان</th><th>ديون عليه</th><th>ديون له</th><th class="no-print">إجراءات</th></tr></thead><tbody id="table-customers"></tbody></table></div>
             </div>
 
-            <!-- Suppliers -->
             <div id="page-suppliers" class="page-view section-box" style="display:none;">
                 <div class="page-header">
                     <div class="page-header-right"><button class="back-arrow no-print" onclick="showPage('home')">➔</button><h2>الموردين</h2></div>
@@ -367,7 +359,6 @@
                 <button class="btn btn-auto" onclick="savePartyForm()">💾 حفظ</button>
             </div>
 
-            <!-- Items -->
             <div id="page-items" class="page-view section-box" style="display:none;">
                 <div class="page-header">
                     <div class="page-header-right"><button class="back-arrow no-print" onclick="showPage('home')">➔</button><h2>الأصناف</h2></div>
@@ -392,7 +383,6 @@
                 <button class="btn btn-auto" onclick="saveItem()">💾 حفظ</button>
             </div>
 
-            <!-- Purchase Invoices -->
             <div id="page-purchase" class="page-view section-box" style="display:none;">
                 <div class="page-header">
                     <div class="page-header-right"><button class="back-arrow no-print" onclick="showPage('home')">➔</button><h2>فواتير الشراء</h2></div>
@@ -403,7 +393,6 @@
                 <button class="fab no-print" onclick="openInvoiceBuilder('purchase')">+</button>
             </div>
 
-            <!-- Sale Invoices -->
             <div id="page-sale" class="page-view section-box" style="display:none;">
                 <div class="page-header">
                     <div class="page-header-right"><button class="back-arrow no-print" onclick="showPage('home')">➔</button><h2>فواتير البيع</h2></div>
@@ -414,7 +403,6 @@
                 <button class="fab no-print" onclick="openInvoiceBuilder('sale')">+</button>
             </div>
 
-            <!-- Invoice Builder (with Cash / Credit selector) -->
             <div id="page-invoice-builder" class="page-view section-box" style="display:none;">
                 <div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="goBackFromInvoice()">➔</button><h2 id="invBuilderTitle">فاتورة</h2></div></div>
                 <div class="form-grid" style="margin-bottom:12px;">
@@ -448,7 +436,6 @@
                 <button class="btn" style="margin-top:12px;" onclick="openInvoiceChoiceModal()">➕ إضافة الفاتورة</button>
             </div>
 
-            <!-- Invoice View -->
             <div id="page-invoice-view" class="page-view section-box" style="display:none;">
                 <div class="page-header no-print">
                     <div class="page-header-right"><button class="back-arrow" id="invViewBackBtn" onclick="goBackFromInvoice()">➔</button><h2>عرض الفاتورة (PDF)</h2></div>
@@ -457,7 +444,6 @@
                 <div id="invoiceSheetContainer"></div>
             </div>
 
-            <!-- Inventory Page -->
             <div id="page-inventory" class="page-view section-box" style="display:none;">
                 <div class="page-header">
                     <div class="page-header-right"><button class="back-arrow no-print" onclick="showPage('home')">➔</button><h2>المخزن</h2></div>
@@ -472,7 +458,6 @@
                 </div>
             </div>
 
-            <!-- Income Voucher List Page -->
             <div id="page-income" class="page-view section-box" style="display:none;">
                 <div class="page-header">
                     <div class="page-header-right"><button class="back-arrow no-print" onclick="showPage('home')">➔</button><h2>سندات الوارد</h2></div>
@@ -483,7 +468,6 @@
                 <button class="fab no-print" onclick="openVoucherForm('in')">+</button>
             </div>
 
-            <!-- Expense Voucher List Page -->
             <div id="page-expense" class="page-view section-box" style="display:none;">
                 <div class="page-header">
                     <div class="page-header-right"><button class="back-arrow no-print" onclick="showPage('home')">➔</button><h2>سندات المنصرف</h2></div>
@@ -494,7 +478,6 @@
                 <button class="fab no-print" onclick="openVoucherForm('out')">+</button>
             </div>
 
-            <!-- Add Voucher Form -->
             <div id="page-voucher-form" class="page-view section-box" style="display:none;">
                 <div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="cancelVoucherForm()">➔</button><h2 id="voucherFormTitle">إضافة سند</h2></div></div>
                 <input type="hidden" id="voucherDirection">
@@ -509,7 +492,6 @@
                 <button class="btn btn-auto" onclick="saveVoucher()">💾 حفظ السند</button>
             </div>
 
-            <!-- Cashbox (with Profits KPI) -->
             <div id="page-cashbox" class="page-view section-box" style="display:none;">
                 <div class="page-header">
                     <div class="page-header-right"><button class="back-arrow no-print" onclick="showPage('home')">➔</button><h2>الصندوق</h2></div>
@@ -527,7 +509,6 @@
                 <div class="table-responsive"><table><thead><tr><th>النوع</th><th>البيان</th><th>المبلغ</th><th>التاريخ</th></tr></thead><tbody id="table-cashbox"></tbody></table></div>
             </div>
 
-            <!-- Settings -->
             <div id="page-settings" class="page-view section-box" style="display:none;">
                 <div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showPage('home')">➔</button><h2>التهيئة</h2></div></div>
                 <div class="form-grid">
@@ -580,50 +561,12 @@
     </div>
 
     <script>
-        // ===== PWA: Dynamic Manifest with Professional Accounting Logo + Offline Service Worker + Install Prompt =====
+        // ===== PWA: Static Manifest + Service Worker Registration + Install Prompt =====
         (function setupPWA() {
-            const logo192 = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f766e'/%3E%3Cstop offset='100%25' stop-color='%23115e59'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='40' fill='url(%23g)'/%3E%3Crect x='38' y='34' width='116' height='124' rx='18' fill='none' stroke='%23ffffff' stroke-width='8'/%3E%3Crect x='54' y='50' width='84' height='26' rx='6' fill='%235eead4'/%3E%3Ccircle cx='66' cy='98' r='7' fill='%23ffffff'/%3E%3Ccircle cx='96' cy='98' r='7' fill='%23ffffff'/%3E%3Ccircle cx='126' cy='98' r='7' fill='%23ffffff'/%3E%3Ccircle cx='66' cy='124' r='7' fill='%23ffffff'/%3E%3Ccircle cx='96' cy='124' r='7' fill='%23ffffff'/%3E%3Crect x='119' y='117' width='14' height='26' rx='5' fill='%235eead4'/%3E%3C/svg%3E";
-            const logo512 = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f766e'/%3E%3Cstop offset='100%25' stop-color='%23115e59'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='106' fill='url(%23g)'/%3E%3Crect x='100' y='90' width='312' height='332' rx='46' fill='none' stroke='%23ffffff' stroke-width='20'/%3E%3Crect x='144' y='132' width='224' height='70' rx='16' fill='%235eead4'/%3E%3Ccircle cx='176' cy='262' r='18' fill='%23ffffff'/%3E%3Ccircle cx='256' cy='262' r='18' fill='%23ffffff'/%3E%3Ccircle cx='336' cy='262' r='18' fill='%23ffffff'/%3E%3Ccircle cx='176' cy='330' r='18' fill='%23ffffff'/%3E%3Ccircle cx='256' cy='330' r='18' fill='%23ffffff'/%3E%3Crect x='318' y='312' width='36' height='70' rx='12' fill='%235eead4'/%3E%3C/svg%3E";
-
-            const manifest = {
-                name: "برنامج الحسابات المتكامل - ابن طايع",
-                short_name: "المحاسبي",
-                start_url: location.href,
-                display: "standalone",
-                background_color: "#f1f5f9",
-                theme_color: "#0f766e",
-                dir: "rtl",
-                lang: "ar",
-                icons: [
-                    { src: logo192, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-                    { src: logo512, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
-                ]
-            };
-            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-            document.getElementById('pwa-manifest').setAttribute('href', URL.createObjectURL(blob));
-
             if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-                const swCode = `
-                    const CACHE_NAME = 'al-fairouz-acc-v2';
-                    self.addEventListener('install', e => {
-                        e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(['./'])));
-                        self.skipWaiting();
-                    });
-                    self.addEventListener('activate', e => {
-                        e.waitUntil(clients.claim());
-                    });
-                    self.addEventListener('fetch', e => {
-                        e.respondWith(
-                            fetch(e.request).then(res => {
-                                const clone = res.clone();
-                                caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
-                                return res;
-                            }).catch(() => caches.match(e.request))
-                        );
-                    });
-                `;
-                const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+                });
             }
 
             let deferredPrompt = null;
@@ -717,7 +660,6 @@
         function checkLicense(u) { if (u.isAdminView) return { ok: true }; if (u.status === 'disabled') return { ok: false, reason: 'تم تعطيل حسابك من قِبل الإدارة.' }; if (!u.isSubscribed && (u.invoicesUsed || 0) >= (u.maxFreeInvoices ?? 50)) return { ok: false, reason: 'تم الوصول للحد المجاني (50 فاتورة).' }; if (u.expiresAt && new Date() > new Date(u.expiresAt)) return { ok: false, reason: 'انتهت مدة الصلاحية.' }; return { ok: true }; }
         function isExpiredUser(u) { return (!u.isSubscribed && (u.invoicesUsed || 0) >= (u.maxFreeInvoices ?? 50)) || (u.expiresAt && new Date() > new Date(u.expiresAt)); }
 
-        // ===== Per-User Backup Download & Restore =====
         window.downloadUserBackup = () => {
             if (!currentUser) return alert('لا يوجد مستخدم مسجل دخول حالياً.');
             const payload = {
@@ -903,35 +845,29 @@
         };
         window.logout = async () => { if (auth) { try { await signOut(auth); } catch (e) {} } currentUser = null; isAdminSession = false; location.reload(); };
 
-        // User App Operations
         window.toggleTheme = () => { db.settings.darkMode = !db.settings.darkMode; document.body.classList.toggle('dark-mode', db.settings.darkMode); saveUserState(); };
         window.showPage = (id, el) => { document.querySelectorAll('.page-view').forEach(p => p.style.display = 'none'); const target = document.getElementById('page-' + id); if (target) target.style.display = 'block'; const titles = { home: 'الرئيسية', data: 'بيانات البرنامج', customers: 'العملاء', suppliers: 'الموردين', items: 'الأصناف', purchase: 'فواتير الشراء', sale: 'فواتير البيع', income: 'سندات الوارد', expense: 'سندات المنصرف', inventory: 'المخزن', cashbox: 'الصندوق', backup: 'نسخه احتياطية', settings: 'التهيئة', 'voucher-form': 'إضافة سند', 'invoice-builder': currentInvoiceMode === 'sale' ? 'فاتورة بيع' : 'فاتورة شراء', 'invoice-view': 'عرض الفاتورة (PDF)' }; if (titles[id]) document.getElementById('pageTitle').innerText = titles[id]; if (el) { document.querySelectorAll('#sidebar .nav-menu li').forEach(li => li.classList.remove('active')); el.classList.add('active'); } if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open'); renderTables(); };
         window.goBackFromInvoice = () => window.showPage(currentInvoiceMode === 'purchase' ? 'purchase' : 'sale');
         window.toggleSidebar = () => document.getElementById('sidebar').classList.toggle('open');
 
-        // Base Data
         window.saveProgramBaseData = () => { db.baseData.capital = +document.getElementById('dataCapital').value || 0; db.baseData.defaultDiscount = +document.getElementById('dataDiscount').value || 0; saveUserState(); renderTables(); alert('تم حفظ رأس المال والخصم الافتراضي'); };
         window.addItemType = () => { const name = document.getElementById('newItemTypeName').value.trim(); if (!name) return; if (!db.itemTypes.includes(name)) db.itemTypes.push(name); document.getElementById('newItemTypeName').value = ''; saveUserState(); renderTables(); };
         window.deleteItemType = (i) => { db.itemTypes.splice(i, 1); saveUserState(); renderTables(); };
 
-        // Parties
         window.openPartyForm = (type, idx = -1) => { document.getElementById('partyType').value = type; document.getElementById('partyEditIndex').value = idx; const r = idx >= 0 ? db[type][idx] : {}; document.getElementById('partyName').value = r.name || ''; document.getElementById('partyPhone1').value = r.phone1 || ''; document.getElementById('partyAddress').value = r.address || ''; document.getElementById('partyDebtOn').value = r.debtOn ?? 0; document.getElementById('partyDebtFor').value = r.debtFor ?? 0; window.showPage('party-form'); };
         window.cancelPartyForm = () => window.showPage(document.getElementById('partyType').value || 'customers');
         window.savePartyForm = () => { const type = document.getElementById('partyType').value, idx = +document.getElementById('partyEditIndex').value, name = document.getElementById('partyName').value.trim(); if (!name) return; const rec = { id: idx >= 0 ? db[type][idx].id : db[type].length + 1, name, phone1: document.getElementById('partyPhone1').value || '-', address: document.getElementById('partyAddress').value || '-', debtOn: +document.getElementById('partyDebtOn').value || 0, debtFor: +document.getElementById('partyDebtFor').value || 0 }; if (idx >= 0) db[type][idx] = rec; else db[type].push(rec); saveUserState(); window.showPage(type); };
         window.deleteParty = (type, i) => { db[type].splice(i, 1); saveUserState(); renderTables(); };
 
-        // Items
         window.openItemForm = (idx = -1) => { document.getElementById('itemEditIndex').value = idx; const it = idx >= 0 ? db.items[idx] : {}; document.getElementById('itemCode').value = it.id || ('ITM-' + (db.items.length + 1)); document.getElementById('itemName').value = it.name || ''; const catSel = document.getElementById('itemCategory'); catSel.innerHTML = db.itemTypes.map(t => `<option value="${t}">${t}</option>`).join(''); catSel.value = it.category || db.itemTypes[0] || 'عام'; document.getElementById('itemQty').value = it.qty ?? 0; document.getElementById('itemBuyPrice').value = it.buyPrice ?? 0; document.getElementById('itemSellPrice').value = it.sellPrice ?? 0; window.showPage('add-item'); };
         window.saveItem = () => { const idx = +document.getElementById('itemEditIndex').value, name = document.getElementById('itemName').value.trim(); if (!name) return; const prev = idx >= 0 ? db.items[idx] : {}; const qty = +document.getElementById('itemQty').value || 0; const it = { id: document.getElementById('itemCode').value, name, category: document.getElementById('itemCategory').value || 'عام', qty, purchasedQty: prev.purchasedQty ?? qty, soldQty: prev.soldQty ?? 0, buyPrice: +document.getElementById('itemBuyPrice').value || 0, sellPrice: +document.getElementById('itemSellPrice').value || 0 }; if (idx >= 0) db.items[idx] = it; else db.items.push(it); saveUserState(); window.showPage('items'); };
         window.deleteItem = (i) => { db.items.splice(i, 1); saveUserState(); renderTables(); };
 
-        // Vouchers
         window.openVoucherForm = (direction) => { document.getElementById('voucherDirection').value = direction; document.getElementById('voucherFormTitle').innerText = direction === 'in' ? 'إضافة سند وارد' : 'إضافة سند منصرف'; document.getElementById('voucherCode').value = (direction === 'in' ? 'IN-' : 'OUT-') + Date.now().toString().slice(-6); document.getElementById('voucherDate').value = new Date().toISOString().split('T')[0]; document.getElementById('voucherPartyType').value = direction === 'in' ? 'customers' : 'suppliers'; document.getElementById('voucherAmount').value = ''; document.getElementById('voucherNotes').value = ''; window.populateVoucherPartyNames(); window.showPage('voucher-form'); };
         window.populateVoucherPartyNames = () => { const pType = document.getElementById('voucherPartyType').value, list = db[pType] || []; document.getElementById('voucherPartyName').innerHTML = list.length ? list.map(p => `<option value="${p.name}">${p.name}</option>`).join('') : `<option value="عام / نقدي">عام / نقدي</option>`; };
         window.cancelVoucherForm = () => { const dir = document.getElementById('voucherDirection').value; window.showPage(dir === 'in' ? 'income' : 'expense'); };
         window.saveVoucher = () => { const dir = document.getElementById('voucherDirection').value, amount = +document.getElementById('voucherAmount').value || 0; if (amount <= 0) return alert('أدخل مبلغاً صحيحاً'); const v = { code: document.getElementById('voucherCode').value, date: document.getElementById('voucherDate').value, direction: dir, partyType: document.getElementById('voucherPartyType').value === 'customers' ? 'عميل' : 'مورد', partyName: document.getElementById('voucherPartyName').value, amount, notes: document.getElementById('voucherNotes').value.trim() || '-' }; db.vouchers.unshift(v); db.transactions.push({ type: dir === 'in' ? 'وارد' : 'منصرف', desc: `${v.code} - ${v.partyName} (${v.notes})`, amount, direction: dir, date: v.date }); saveUserState(); window.showPage(dir === 'in' ? 'income' : 'expense'); };
 
-        // Invoices
         window.openInvoiceBuilder = (mode) => {
             if (!checkLicense(currentUser).ok) return openUserApp();
             currentInvoiceMode = mode; draftLines = [];
@@ -962,7 +898,6 @@
         window.onInvItemChange = () => { const idx = +document.getElementById('invItemSelect').value; if (idx < 0 || !db.items[idx]) return; document.getElementById('invItemPrice').value = currentInvoiceMode === 'sale' ? (db.items[idx].sellPrice || 0) : (db.items[idx].buyPrice || 0); document.getElementById('invItemQty').value = 1; window.calcLineTotal(); };
         window.calcLineTotal = () => { document.getElementById('invLineTotal').value = ((+document.getElementById('invItemPrice').value || 0) * (+document.getElementById('invItemQty').value || 0)).toFixed(2); };
 
-        // Add Line with Stock & Purchase Price Validation on Sale
         window.addLineToInvoice = () => {
             const idx = +document.getElementById('invItemSelect').value;
             if (idx < 0 || !db.items[idx]) return;
@@ -1023,7 +958,6 @@
         window.executeInvoiceSubmit = async (shouldPrint) => {
             window.closeInvoiceModal();
 
-            // Final Validation on Save for Sale Invoices
             if (currentInvoiceMode === 'sale') {
                 const qtyByItem = {};
                 for (const l of draftLines) {
@@ -1103,7 +1037,6 @@
             const iq = (document.getElementById('search-items')?.value || '').toLowerCase();
             document.getElementById('table-items').innerHTML = db.items.map((it, i) => ({ it, i })).filter(({ it }) => !iq || (it.name || '').toLowerCase().includes(iq) || (it.id || '').toLowerCase().includes(iq)).map(({ it, i }) => `<tr><td>${it.id}</td><td>${it.name}</td><td>${it.category}</td><td>${it.qty}</td><td>${(it.buyPrice || 0).toFixed(2)}</td><td>${(it.sellPrice || 0).toFixed(2)}</td><td class="no-print"><button class="btn btn-sm btn-warn" onclick="window.openItemForm(${i})">تعديل</button> <button class="btn btn-sm btn-danger" onclick="window.deleteItem(${i})">حذف</button></td></tr>`).join('');
 
-            // Inventory with full-row coloring
             const invq = (document.getElementById('search-inventory')?.value || '').toLowerCase();
             document.getElementById('table-inventory').innerHTML = db.items.filter(it => !invq || (it.name || '').toLowerCase().includes(invq) || (it.id || '').toLowerCase().includes(invq)).map(it => {
                 const purchased = it.purchasedQty ?? (it.qty || 0), sold = it.soldQty ?? 0, remaining = it.qty ?? 0;
