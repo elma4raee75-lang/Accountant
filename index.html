@@ -74,6 +74,7 @@
         .badge-active { background: var(--success); }
         .badge-pending { background: var(--warning); }
         .badge-disabled { background: var(--danger); }
+        .badge-unlimited { background: var(--accent); }
         .table-responsive { width: 100%; overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 680px; }
         th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -125,9 +126,10 @@
         .inv-sum-row.grand { margin-top: 8px; padding-top: 10px; border-top: 1.5px dotted #94a3b8; font-size: 15px; font-weight: bold; color: #0f172a; }
         .inv-footer-msg { margin-top: 20px; text-align: center; font-size: 12px; color: #64748b; }
         .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 20px; }
-        .modal-box { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 22px; width: 100%; max-width: 420px; text-align: right; }
+        .modal-box { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 22px; width: 100%; max-width: 440px; text-align: right; max-height: 92vh; overflow-y: auto; }
+        .checkbox-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px; background: var(--panel-bg); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; cursor: pointer; font-size: 13px; font-weight: bold; }
+        .checkbox-row input { width: auto; }
 
-        /* تنسيق شبكة الفاتورة المتجاوبة للهاتف (خانتين في كل صف) */
         .inv-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
         .inv-grid-2 .form-group { margin-bottom: 0; }
         .inv-grid-2 .form-group label { font-size: 12px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -162,7 +164,7 @@
 
     <div id="editUserModal" class="modal-overlay no-print">
         <div class="modal-box">
-            <h3 style="color:var(--primary);margin-bottom:12px;">تعديل بيانات المستخدم</h3>
+            <h3 style="color:var(--primary);margin-bottom:12px;">تعديل بيانات وصلاحيات المستخدم</h3>
             <input type="hidden" id="editUserUid">
             <div class="form-group"><label>ID المستخدم</label><input type="text" id="editUserId" readonly></div>
             <div class="form-group"><label>الاسم</label><input type="text" id="editUserName"></div>
@@ -175,6 +177,26 @@
                     <option value="disabled">معطل</option>
                 </select>
             </div>
+            <label class="checkbox-row">
+                <input type="checkbox" id="editUserUnlimited" onchange="toggleDurationInputs()">
+                <span>فتح بدون قيود (تجاوز حد 50 فاتورة والمدة)</span>
+            </label>
+            <div class="inv-grid-2" id="editDurationBox">
+                <div class="form-group">
+                    <label>تحديد المدة من اليوم</label>
+                    <select id="editUserDurationType" onchange="toggleDurationInputs()">
+                        <option value="keep">الإبقاء على الحالي</option>
+                        <option value="days">أيام</option>
+                        <option value="months">شهور</option>
+                        <option value="forever">بلا انتهاء</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>عدد الأيام / الشهور</label>
+                    <input type="number" id="editUserDurationValue" min="1" value="30">
+                </div>
+            </div>
+            <div class="form-group"><label>الانتهاء الحالي</label><input type="text" id="editUserExpiryDisplay" readonly></div>
             <div style="display:flex;gap:8px;margin-top:10px;">
                 <button class="btn" onclick="saveEditedUser()">💾 حفظ التعديل</button>
                 <button class="btn btn-danger" onclick="closeEditUserModal()">إلغاء</button>
@@ -403,7 +425,7 @@
                     <div class="header-actions no-print"><button class="btn-icon-print" title="طباعة PDF" onclick="window.print()">🖨️</button></div>
                 </div>
                 <input type="text" class="search-bar no-print" id="search-purchase" placeholder="🔍 بحث في فواتير الشراء..." oninput="renderTables()">
-                <div class="table-responsive"><table><thead><tr><th>الرقم</th><th>المورد</th><th>النوع</th><th>التاريخ</th><th>الإجمالي</th><th>المدفوع</th><th>المستحق</th></tr></thead><tbody id="table-purchase-invoices"></tbody></table></div>
+                <div class="table-responsive"><table><thead><tr><th>الرقم</th><th>المورد</th><th>النوع</th><th>التاريخ</th><th>الإجمالي</th><th>المدفوع</th><th>المستحق</th><th class="no-print">إجراءات</th></tr></thead><tbody id="table-purchase-invoices"></tbody></table></div>
                 <button class="fab no-print" onclick="openInvoiceBuilder('purchase')">+</button>
             </div>
 
@@ -413,7 +435,7 @@
                     <div class="header-actions no-print"><button class="btn-icon-print" title="طباعة PDF" onclick="window.print()">🖨️</button></div>
                 </div>
                 <input type="text" class="search-bar no-print" id="search-sale" placeholder="🔍 بحث في فواتير البيع..." oninput="renderTables()">
-                <div class="table-responsive"><table><thead><tr><th>الرقم</th><th>العميل</th><th>النوع</th><th>التاريخ</th><th>الإجمالي</th><th>المدفوع</th><th>المستحق</th></tr></thead><tbody id="table-sale-invoices"></tbody></table></div>
+                <div class="table-responsive"><table><thead><tr><th>الرقم</th><th>العميل</th><th>النوع</th><th>التاريخ</th><th>الإجمالي</th><th>المدفوع</th><th>المستحق</th><th class="no-print">إجراءات</th></tr></thead><tbody id="table-sale-invoices"></tbody></table></div>
                 <button class="fab no-print" onclick="openInvoiceBuilder('sale')">+</button>
             </div>
 
@@ -634,7 +656,7 @@
                 </div>
             </div>
             <div id="admin-page-category" class="admin-view section-box" style="display:none;"><div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2 id="adminCategoryTitle">تفاصيل الفئة</h2></div></div><div class="table-responsive"><table><thead><tr><th>ID</th><th>الاسم</th><th>رقم التليفون</th><th>الإيميل</th><th>الحالة / التفاصيل</th><th>تاريخ البدء / الانتهاء</th></tr></thead><tbody id="table-admin-category"></tbody></table></div></div>
-            <div id="admin-page-users" class="admin-view section-box" style="display:none;"><div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2>إدارة المستخدمين</h2></div></div><input type="text" class="search-bar" id="search-admin-users" placeholder="🔍 بحث بالـ ID أو الاسم أو الإيميل أو رقم التليفون..." oninput="renderAdminUsers()"><div class="table-responsive"><table><thead><tr><th>ID</th><th>الاسم</th><th>رقم التليفون</th><th>الإيميل</th><th>الرقم السري</th><th>الحالة</th><th>تاريخ البدء</th><th>إجراءات</th></tr></thead><tbody id="table-admin-users"></tbody></table></div></div>
+            <div id="admin-page-users" class="admin-view section-box" style="display:none;"><div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2>إدارة المستخدمين</h2></div></div><input type="text" class="search-bar" id="search-admin-users" placeholder="🔍 بحث بالـ ID أو الاسم أو الإيميل أو رقم التليفون..." oninput="renderAdminUsers()"><div class="table-responsive"><table><thead><tr><th>ID</th><th>الاسم</th><th>رقم التليفون</th><th>الإيميل</th><th>الرقم السري</th><th>الحالة</th><th>المدة / الانتهاء</th><th>إجراءات</th></tr></thead><tbody id="table-admin-users"></tbody></table></div></div>
             <div id="admin-page-requests" class="admin-view section-box" style="display:none;"><div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2>طلبات الاشتراك</h2></div></div><div class="table-responsive"><table><thead><tr><th>المستخدم / الإيميل</th><th>تفاصيل الطلب (المدة)</th><th>السعر</th><th>تاريخ الطلب</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="table-sub-requests"></tbody></table></div></div>
             <div id="admin-page-reset" class="admin-view section-box" style="display:none;"><div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2>إعادة ضبط الحساب (الأسعار ورقم التحويل والواتساب)</h2></div></div><div class="form-grid"><div class="form-group"><label>سعر الشهر</label><input type="number" id="price1m" step="0.01"></div><div class="form-group"><label>سعر 3 شهور</label><input type="number" id="price3m" step="0.01"></div><div class="form-group"><label>سعر 6 شهور</label><input type="number" id="price6m" step="0.01"></div><div class="form-group"><label>سعر السنة</label><input type="number" id="price12m" step="0.01"></div><div class="form-group"><label>رقم التحويل / الإيداع</label><input type="text" id="adminDepositNumber"></div><div class="form-group"><label>رقم الواتساب (خدمة العملاء)</label><input type="tel" id="adminWhatsappNumber" placeholder="مثال: 2010xxxxxxxx"></div></div><button class="btn btn-auto" onclick="saveAdminPricing()">💾 حفظ الإعدادات</button></div>
             <div id="admin-page-account" class="admin-view section-box" style="display:none;"><div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2>حساب الإدارة</h2></div></div><div class="form-grid"><div class="form-group"><label>البريد الإلكتروني للإدارة</label><input type="email" id="adminAccountEmail"></div><div class="form-group"><label>الرقم السري للإدارة</label><input type="text" id="adminAccountPass"></div></div><button class="btn btn-auto" onclick="saveAdminAccount()">💾 تحديث بيانات الإدارة</button></div>
@@ -702,7 +724,7 @@
 
         let adminConfig = JSON.parse(localStorage.getItem('accAdminConfig')) || { adminEmail: 'Mohmedtay1111@gmail.com', adminPass: '191991', prices: { '1m': 100, '3m': 270, '6m': 500, '12m': 900 }, depositNumber: '01000000000', whatsappNumber: '201000000000', requests: [] };
         let allUsersCache = JSON.parse(localStorage.getItem('accAllUsers')) || [];
-        let currentUser = null, isAdminSession = false, selectedPlanKey = '1m', currentInvoiceMode = 'sale', draftLines = [], lastViewedInvoice = null, invoiceDirHandle = null;
+        let currentUser = null, isAdminSession = false, selectedPlanKey = '1m', currentInvoiceMode = 'sale', draftLines = [], lastViewedInvoice = null, invoiceDirHandle = null, editingInvoiceNumber = null;
         let db = { customers: [], suppliers: [], items: [], invoices: [], transactions: [], vouchers: [], itemTypes: ['عام', 'منظفات', 'ورقيات', 'مستحضرات'], baseData: { capital: 0, defaultDiscount: 0 }, settings: { storeName: 'المحاسبي', subtitle: 'فاتورة بيع منسقة وشاملة المخازن', phones: '', invoiceFooter: 'شكراً لتعاملكم معنا ✨ أهلاً بكم في المحاسبي', wipePin: '1234', darkMode: false, logoDataUrl: '', bgDataUrl: '' } };
         const planLabels = { '1m': 'شهر', '3m': '3 شهور', '6m': '6 شهور', '12m': 'سنة' };
 
@@ -754,8 +776,27 @@
             if (rtdbReady && navigator.onLine) { try { await set(ref(rtdb, `users/${currentUser.uid}`), { profile: currentUser, data: db }); } catch (e) {} }
         }
         function ensureDbShape() { if (!db.vouchers) db.vouchers = []; if (!db.itemTypes || !db.itemTypes.length) db.itemTypes = ['عام']; if (!db.baseData) db.baseData = { capital: 0, defaultDiscount: 0 }; if (!db.settings) db.settings = { storeName: 'المحاسبي', subtitle: 'فاتورة بيع منسقة وشاملة المخازن', phones: '', invoiceFooter: 'شكراً لتعاملكم معنا', wipePin: '1234', darkMode: false, logoDataUrl: '', bgDataUrl: '' }; }
-        function checkLicense(u) { if (u.isAdminView) return { ok: true }; if (u.status === 'disabled') return { ok: false, reason: 'تم تعطيل حسابك من قِبل الإدارة.' }; if (!u.isSubscribed && (u.invoicesUsed || 0) >= (u.maxFreeInvoices ?? 50)) return { ok: false, reason: 'تم الوصول للحد المجاني (50 فاتورة).' }; if (u.expiresAt && new Date() > new Date(u.expiresAt)) return { ok: false, reason: 'انتهت مدة الصلاحية.' }; return { ok: true }; }
-        function isExpiredUser(u) { return (!u.isSubscribed && (u.invoicesUsed || 0) >= (u.maxFreeInvoices ?? 50)) || (u.expiresAt && new Date() > new Date(u.expiresAt)); }
+
+        function checkLicense(u) {
+            if (u.isAdminView) return { ok: true };
+            if (u.status === 'disabled') return { ok: false, reason: 'تم تعطيل حسابك من قِبل الإدارة.' };
+            if (u.unlimitedAccess) return { ok: true };
+            if (u.expiresAt && new Date() > new Date(u.expiresAt)) return { ok: false, reason: 'انتهت مدة الصلاحية.' };
+            if (!u.isSubscribed && (u.invoicesUsed || 0) >= (u.maxFreeInvoices ?? 50)) return { ok: false, reason: 'تم الوصول للحد المجاني (50 فاتورة).' };
+            return { ok: true };
+        }
+        function isExpiredUser(u) {
+            if (u.unlimitedAccess || u.status === 'disabled') return false;
+            return (!u.isSubscribed && (u.invoicesUsed || 0) >= (u.maxFreeInvoices ?? 50)) || (u.expiresAt && new Date() > new Date(u.expiresAt));
+        }
+        function formatUserExpiry(u) {
+            if (u.unlimitedAccess) return '<span class="badge badge-unlimited">غير محدود</span>';
+            if (!u.expiresAt) return '<span class="badge badge-active">بلا انتهاء</span>';
+            const expDate = new Date(u.expiresAt);
+            const diffDays = Math.ceil((expDate - new Date()) / (1000 * 60 * 60 * 24));
+            const label = expDate.toLocaleDateString('ar-EG');
+            return diffDays > 0 ? `${label} (${diffDays} يوم)` : `<span class="badge badge-disabled">منتهي (${label})</span>`;
+        }
 
         function buildInvoiceHtml(inv) {
             const logoHtml = db.settings.logoDataUrl ? `<img src="${db.settings.logoDataUrl}" class="inv-logo" alt="شعار"><br>` : '';
@@ -951,7 +992,7 @@
             document.getElementById('sideName').innerText = currentUser.name;
             document.getElementById('sideUserId').innerText = `ID: ${currentUser.id || '-'}`;
             document.getElementById('sideEmail').innerText = currentUser.email || currentUser.phone;
-            document.getElementById('sideLicense').innerText = `فواتير: ${currentUser.invoicesUsed || 0}/${currentUser.maxFreeInvoices || 50}`;
+            document.getElementById('sideLicense').innerText = currentUser.unlimitedAccess ? 'فتح بدون قيود (غير محدود)' : `فواتير: ${currentUser.invoicesUsed || 0}/${currentUser.maxFreeInvoices || 50}`;
             const backupLbl = document.getElementById('backupUserLabel');
             if (backupLbl) backupLbl.innerText = `${currentUser.name} (${currentUser.id || currentUser.uid})`;
             document.getElementById('backToAdminNav').style.display = isAdminSession ? 'flex' : 'none';
@@ -967,7 +1008,7 @@
         window.openUserModeFromAdmin = (targetUid = null) => {
             isAdminSession = true;
             let userObj = targetUid ? allUsersCache.find(u => u.uid === targetUid) : allUsersCache[0];
-            if (!userObj) userObj = { uid: 'admin_user', id: 'ADM-0001', name: 'حساب الإدارة (مستخدم)', email: adminConfig.adminEmail, phone: '-', status: 'active', isSubscribed: true, isAdminView: true, invoicesUsed: 0, maxFreeInvoices: 999999 };
+            if (!userObj) userObj = { uid: 'admin_user', id: 'ADM-0001', name: 'حساب الإدارة (مستخدم)', email: adminConfig.adminEmail, phone: '-', status: 'active', isSubscribed: true, unlimitedAccess: true, isAdminView: true, invoicesUsed: 0, maxFreeInvoices: 999999 };
             currentUser = { ...userObj, isAdminView: true };
             const saved = JSON.parse(localStorage.getItem('accUser_' + currentUser.uid) || 'null');
             if (saved && saved.data) db = { ...db, ...saved.data };
@@ -991,7 +1032,7 @@
             document.getElementById('adminAccountEmail').value = adminConfig.adminEmail; document.getElementById('adminAccountPass').value = adminConfig.adminPass;
             updateAdminStats(); renderAdminUsers(); renderAdminRequests(); window.showAdminPage('dashboard');
         }
-        function updateAdminStats() { document.getElementById('statTotalUsers').innerText = allUsersCache.length; document.getElementById('statPending').innerText = adminConfig.requests.filter(r => r.status === 'قيد المراجعة').length; document.getElementById('statBuyers').innerText = allUsersCache.filter(u => u.isSubscribed).length; document.getElementById('statExpired').innerText = allUsersCache.filter(isExpiredUser).length; }
+        function updateAdminStats() { document.getElementById('statTotalUsers').innerText = allUsersCache.length; document.getElementById('statPending').innerText = adminConfig.requests.filter(r => r.status === 'قيد المراجعة').length; document.getElementById('statBuyers').innerText = allUsersCache.filter(u => u.isSubscribed || u.unlimitedAccess).length; document.getElementById('statExpired').innerText = allUsersCache.filter(isExpiredUser).length; }
         window.refreshAdminData = async () => { await loadAdminData(); updateAdminStats(); renderAdminUsers(); renderAdminRequests(); };
         window.showAdminPage = (id, el) => { document.querySelectorAll('.admin-view').forEach(p => p.style.display = 'none'); document.getElementById('admin-page-' + id).style.display = 'block'; const titles = { dashboard: 'لوحة الإحصائيات', category: 'تفاصيل الفئة', users: 'إدارة المستخدمين', requests: 'طلبات الاشتراك', reset: 'إعادة ضبط الحساب', account: 'حساب الإدارة' }; document.getElementById('adminPageTitle').innerText = titles[id] || 'لوحة الإدارة'; if (el) { document.querySelectorAll('#adminSidebar .nav-menu li').forEach(li => li.classList.remove('active')); el.classList.add('active'); } if (window.innerWidth <= 768) document.getElementById('adminSidebar').classList.remove('open'); };
         window.toggleAdminSidebar = () => document.getElementById('adminSidebar').classList.toggle('open');
@@ -999,20 +1040,84 @@
             const tbody = document.getElementById('table-admin-category'), title = document.getElementById('adminCategoryTitle'); let rows = [];
             if (type === 'all') { title.innerText = 'جميع المستخدمين'; rows = allUsersCache.map(u => `<tr><td>${u.id || '-'}</td><td>${u.name || '-'}</td><td>${u.phone || '-'}</td><td>${u.email || '-'}</td><td><span class="badge ${u.status === 'disabled' ? 'badge-disabled' : 'badge-active'}">${u.status === 'disabled' ? 'معطل' : 'نشط'}</span></td><td>${u.startDate || '-'}</td></tr>`); }
             else if (type === 'pending') { title.innerText = 'المقدمين على الشراء'; rows = adminConfig.requests.filter(r => r.status === 'قيد المراجعة').map(r => `<tr><td>${r.userId || '-'}</td><td>${r.name || '-'}</td><td>${r.phone || '-'}</td><td>${r.email || '-'}</td><td>${planLabels[r.planKey] || r.planKey} (${r.price})</td><td>${r.date || '-'}</td></tr>`); }
-            else if (type === 'buyers') { title.innerText = 'المشترين (المشتركين)'; rows = allUsersCache.filter(u => u.isSubscribed).map(u => `<tr><td>${u.id || '-'}</td><td>${u.name || '-'}</td><td>${u.phone || '-'}</td><td>${u.email || '-'}</td><td><span class="badge badge-active">مشترك</span></td><td>ينتهي: ${u.expiresAt ? new Date(u.expiresAt).toLocaleDateString('ar-EG') : '-'}</td></tr>`); }
+            else if (type === 'buyers') { title.innerText = 'المشترين (المشتركين)'; rows = allUsersCache.filter(u => u.isSubscribed || u.unlimitedAccess).map(u => `<tr><td>${u.id || '-'}</td><td>${u.name || '-'}</td><td>${u.phone || '-'}</td><td>${u.email || '-'}</td><td>${u.unlimitedAccess ? '<span class="badge badge-unlimited">غير محدود</span>' : '<span class="badge badge-active">مشترك</span>'}</td><td>${formatUserExpiry(u)}</td></tr>`); }
             else if (type === 'expired') { title.innerText = 'النافز منهم الصلاحية'; rows = allUsersCache.filter(isExpiredUser).map(u => `<tr><td>${u.id || '-'}</td><td>${u.name || '-'}</td><td>${u.phone || '-'}</td><td>${u.email || '-'}</td><td><span class="badge badge-disabled">منتهي</span></td><td>${u.expiresAt ? new Date(u.expiresAt).toLocaleDateString('ar-EG') : '-'}</td></tr>`); }
             tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6" style="text-align:center;">لا توجد بيانات في هذه الفئة</td></tr>'; window.showAdminPage('category');
         };
-        window.renderAdminUsers = () => { const q = (document.getElementById('search-admin-users')?.value || '').toLowerCase(); const list = allUsersCache.filter(u => !q || (u.id || '').toLowerCase().includes(q) || (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q) || (u.phone || '').includes(q)); document.getElementById('table-admin-users').innerHTML = list.length ? list.map(u => `<tr><td><strong>${u.id || '-'}</strong></td><td>${u.name || '-'}</td><td>${u.phone || '-'}</td><td>${u.email || '-'}</td><td>${u.password || '-'}</td><td><span class="badge ${u.status === 'disabled' ? 'badge-disabled' : 'badge-active'}">${u.status === 'disabled' ? 'معطل' : 'نشط'}</span></td><td>${u.startDate || '-'}</td><td><button class="btn btn-sm" onclick="window.openUserModeFromAdmin('${u.uid}')">فتح</button> <button class="btn btn-sm btn-warn" onclick="window.openEditUser('${u.uid}')">تعديل</button> <button class="btn btn-sm ${u.status === 'disabled' ? 'btn-success' : 'btn-pdf'}" onclick="window.toggleUserStatus('${u.uid}')">${u.status === 'disabled' ? 'تفعيل' : 'تعطيل'}</button> <button class="btn btn-sm btn-danger" onclick="window.deleteUser('${u.uid}')">حذف</button></td></tr>`).join('') : '<tr><td colspan="8" style="text-align:center;">لا يوجد مستخدمون مسجلون</td></tr>'; };
-        window.openEditUser = (uid) => { const u = allUsersCache.find(x => x.uid === uid); if (!u) return; document.getElementById('editUserUid').value = u.uid; document.getElementById('editUserId').value = u.id || '-'; document.getElementById('editUserName').value = u.name || ''; document.getElementById('editUserPhone').value = u.phone || ''; document.getElementById('editUserEmail').value = u.email || ''; document.getElementById('editUserPass').value = u.password || ''; document.getElementById('editUserStatus').value = u.status || 'active'; document.getElementById('editUserModal').style.display = 'flex'; };
+        window.renderAdminUsers = () => { const q = (document.getElementById('search-admin-users')?.value || '').toLowerCase(); const list = allUsersCache.filter(u => !q || (u.id || '').toLowerCase().includes(q) || (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q) || (u.phone || '').includes(q)); document.getElementById('table-admin-users').innerHTML = list.length ? list.map(u => `<tr><td><strong>${u.id || '-'}</strong></td><td>${u.name || '-'}</td><td>${u.phone || '-'}</td><td>${u.email || '-'}</td><td>${u.password || '-'}</td><td><span class="badge ${u.status === 'disabled' ? 'badge-disabled' : 'badge-active'}">${u.status === 'disabled' ? 'معطل' : 'نشط'}</span></td><td>${formatUserExpiry(u)}</td><td><button class="btn btn-sm" onclick="window.openUserModeFromAdmin('${u.uid}')">فتح</button> <button class="btn btn-sm btn-warn" onclick="window.openEditUser('${u.uid}')">تعديل</button> <button class="btn btn-sm ${u.unlimitedAccess ? 'btn-pdf' : 'btn-success'}" onclick="window.toggleUnlimitedAccess('${u.uid}')">${u.unlimitedAccess ? 'إلغاء غير محدود' : 'فتح بلا قيود'}</button> <button class="btn btn-sm ${u.status === 'disabled' ? 'btn-success' : 'btn-pdf'}" onclick="window.toggleUserStatus('${u.uid}')">${u.status === 'disabled' ? 'تفعيل' : 'تعطيل'}</button> <button class="btn btn-sm btn-danger" onclick="window.deleteUser('${u.uid}')">حذف</button></td></tr>`).join('') : '<tr><td colspan="8" style="text-align:center;">لا يوجد مستخدمون مسجلون</td></tr>'; };
+
+        window.toggleDurationInputs = () => {
+            const isUnlim = document.getElementById('editUserUnlimited').checked;
+            const dType = document.getElementById('editUserDurationType').value;
+            const dVal = document.getElementById('editUserDurationValue');
+            document.getElementById('editDurationBox').style.opacity = isUnlim ? '0.5' : '1';
+            dVal.disabled = isUnlim || (dType !== 'days' && dType !== 'months');
+        };
+
+        window.openEditUser = (uid) => {
+            const u = allUsersCache.find(x => x.uid === uid); if (!u) return;
+            document.getElementById('editUserUid').value = u.uid;
+            document.getElementById('editUserId').value = u.id || '-';
+            document.getElementById('editUserName').value = u.name || '';
+            document.getElementById('editUserPhone').value = u.phone || '';
+            document.getElementById('editUserEmail').value = u.email || '';
+            document.getElementById('editUserPass').value = u.password || '';
+            document.getElementById('editUserStatus').value = u.status || 'active';
+            document.getElementById('editUserUnlimited').checked = !!u.unlimitedAccess;
+            document.getElementById('editUserDurationType').value = 'keep';
+            document.getElementById('editUserDurationValue').value = 30;
+            document.getElementById('editUserExpiryDisplay').value = u.unlimitedAccess ? 'غير محدود (بدون قيود)' : (u.expiresAt ? new Date(u.expiresAt).toLocaleString('ar-EG') : 'بلا انتهاء');
+            window.toggleDurationInputs();
+            document.getElementById('editUserModal').style.display = 'flex';
+        };
         window.closeEditUserModal = () => { document.getElementById('editUserModal').style.display = 'none'; };
-        window.saveEditedUser = async () => { const uid = document.getElementById('editUserUid').value, u = allUsersCache.find(x => x.uid === uid); if (!u) return; u.name = document.getElementById('editUserName').value.trim(); u.phone = document.getElementById('editUserPhone').value.trim(); u.email = document.getElementById('editUserEmail').value.trim(); u.password = document.getElementById('editUserPass').value.trim(); u.status = document.getElementById('editUserStatus').value; localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); if (rtdbReady && navigator.onLine) await set(ref(rtdb, `users/${uid}/profile`), u); window.closeEditUserModal(); updateAdminStats(); renderAdminUsers(); alert('تم حفظ تعديل المستخدم'); };
-        window.toggleUserStatus = async (uid) => { const u = allUsersCache.find(x => x.uid === uid); if (!u) return; u.status = u.status === 'disabled' ? 'active' : 'disabled'; localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); if (rtdbReady && navigator.onLine) await update(ref(rtdb, `users/${uid}/profile`), { status: u.status }); updateAdminStats(); renderAdminUsers(); };
+
+        async function persistUserProfile(u) {
+            localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
+            const saved = JSON.parse(localStorage.getItem('accUser_' + u.uid) || 'null');
+            if (saved) { saved.profile = { ...saved.profile, ...u }; localStorage.setItem('accUser_' + u.uid, JSON.stringify(saved)); }
+            if (rtdbReady && navigator.onLine) await set(ref(rtdb, `users/${u.uid}/profile`), u);
+        }
+
+        window.toggleUnlimitedAccess = async (uid) => {
+            const u = allUsersCache.find(x => x.uid === uid); if (!u) return;
+            u.unlimitedAccess = !u.unlimitedAccess;
+            if (u.unlimitedAccess) { u.status = 'active'; u.isSubscribed = true; }
+            await persistUserProfile(u);
+            updateAdminStats(); renderAdminUsers();
+        };
+
+        window.saveEditedUser = async () => {
+            const uid = document.getElementById('editUserUid').value, u = allUsersCache.find(x => x.uid === uid); if (!u) return;
+            u.name = document.getElementById('editUserName').value.trim();
+            u.phone = document.getElementById('editUserPhone').value.trim();
+            u.email = document.getElementById('editUserEmail').value.trim();
+            u.password = document.getElementById('editUserPass').value.trim();
+            u.status = document.getElementById('editUserStatus').value;
+            u.unlimitedAccess = document.getElementById('editUserUnlimited').checked;
+
+            const dType = document.getElementById('editUserDurationType').value;
+            const dVal = Math.max(1, +document.getElementById('editUserDurationValue').value || 1);
+            if (u.unlimitedAccess || dType === 'forever') {
+                u.expiresAt = null;
+                u.isSubscribed = true;
+            } else if (dType === 'days') {
+                const exp = new Date(); exp.setDate(exp.getDate() + dVal);
+                u.expiresAt = exp.toISOString(); u.isSubscribed = true;
+            } else if (dType === 'months') {
+                const exp = new Date(); exp.setMonth(exp.getMonth() + dVal);
+                u.expiresAt = exp.toISOString(); u.isSubscribed = true;
+            }
+
+            await persistUserProfile(u);
+            window.closeEditUserModal(); updateAdminStats(); renderAdminUsers(); alert('تم حفظ تعديل المستخدم والصلاحيات');
+        };
+        window.toggleUserStatus = async (uid) => { const u = allUsersCache.find(x => x.uid === uid); if (!u) return; u.status = u.status === 'disabled' ? 'active' : 'disabled'; await persistUserProfile(u); updateAdminStats(); renderAdminUsers(); };
         window.deleteUser = async (uid) => { if (!confirm('هل أنت متأكد من حذف هذا المستخدم نهائياً؟')) return; allUsersCache = allUsersCache.filter(x => x.uid !== uid); localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); if (rtdbReady && navigator.onLine) await remove(ref(rtdb, `users/${uid}`)); updateAdminStats(); renderAdminUsers(); };
         function renderAdminRequests() {
             const monthsMap = { '1m': 1, '3m': 3, '6m': 6, '12m': 12 };
             document.getElementById('table-sub-requests').innerHTML = adminConfig.requests.length ? adminConfig.requests.map((r, i) => `<tr><td>${r.name || ''}<br><small>${r.email || r.phone || ''}</small></td><td>${planLabels[r.planKey] || r.planKey}</td><td>${r.price}</td><td>${r.date || '-'}</td><td><span class="badge ${r.status === 'مفعّل' ? 'badge-active' : (r.status === 'معطل' ? 'badge-disabled' : 'badge-pending')}">${r.status}</span></td><td><button class="btn btn-sm btn-success" onclick="window.setRequestStatus(${i}, 'مفعّل')">تفعيل</button> <button class="btn btn-sm btn-danger" onclick="window.setRequestStatus(${i}, 'معطل')">تعطيل</button></td></tr>`).join('') : '<tr><td colspan="6" style="text-align:center;">لا توجد طلبات حالياً</td></tr>';
-            window.setRequestStatus = async (i, newStatus) => { const req = adminConfig.requests[i]; req.status = newStatus; localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig)); if (rtdbReady && navigator.onLine && req.key) await update(ref(rtdb, `subscription_requests/${req.key}`), { status: newStatus }); const u = allUsersCache.find(x => x.uid === req.uid); if (u) { if (newStatus === 'مفعّل') { const exp = u.expiresAt && new Date(u.expiresAt) > new Date() ? new Date(u.expiresAt) : new Date(); exp.setMonth(exp.getMonth() + (monthsMap[req.planKey] || 1)); u.expiresAt = exp.toISOString(); u.isSubscribed = true; u.status = 'active'; u.maxFreeInvoices = (u.maxFreeInvoices || 50) + 500; } else { u.isSubscribed = false; u.status = 'disabled'; } localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); if (rtdbReady && navigator.onLine) await set(ref(rtdb, `users/${req.uid}/profile`), u); } updateAdminStats(); renderAdminUsers(); renderAdminRequests(); };
+            window.setRequestStatus = async (i, newStatus) => { const req = adminConfig.requests[i]; req.status = newStatus; localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig)); if (rtdbReady && navigator.onLine && req.key) await update(ref(rtdb, `subscription_requests/${req.key}`), { status: newStatus }); const u = allUsersCache.find(x => x.uid === req.uid); if (u) { if (newStatus === 'مفعّل') { const exp = u.expiresAt && new Date(u.expiresAt) > new Date() ? new Date(u.expiresAt) : new Date(); exp.setMonth(exp.getMonth() + (monthsMap[req.planKey] || 1)); u.expiresAt = exp.toISOString(); u.isSubscribed = true; u.status = 'active'; u.maxFreeInvoices = (u.maxFreeInvoices || 50) + 500; } else { u.isSubscribed = false; u.unlimitedAccess = false; u.status = 'disabled'; } await persistUserProfile(u); } updateAdminStats(); renderAdminUsers(); renderAdminRequests(); };
         }
         window.saveAdminPricing = async () => {
             adminConfig.prices = { '1m': +document.getElementById('price1m').value || 0, '3m': +document.getElementById('price3m').value || 0, '6m': +document.getElementById('price6m').value || 0, '12m': +document.getElementById('price12m').value || 0 };
@@ -1032,7 +1137,7 @@
             if (!name || !email || !phone || password.length < 6) return alert('أكمل جميع الحقول (كلمة السر 6 أحرف فأكثر)');
             const exp = new Date(); exp.setDate(exp.getDate() + 30); const id = 'USR-' + Date.now().toString().slice(-4); let uid = 'local_' + Date.now();
             if (rtdbReady && navigator.onLine) { try { const cred = await createUserWithEmailAndPassword(auth, email, password); uid = cred.user.uid; } catch (e) {} }
-            const profile = { uid, id, name, email, phone, password, status: 'active', startDate: new Date().toLocaleDateString('ar-EG'), invoicesUsed: 0, maxFreeInvoices: 50, isSubscribed: false, expiresAt: exp.toISOString() };
+            const profile = { uid, id, name, email, phone, password, status: 'active', startDate: new Date().toLocaleDateString('ar-EG'), invoicesUsed: 0, maxFreeInvoices: 50, isSubscribed: false, unlimitedAccess: false, expiresAt: exp.toISOString() };
             allUsersCache.push(profile); localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); localStorage.setItem('accUser_' + uid, JSON.stringify({ profile, data: db }));
             if (rtdbReady && navigator.onLine) { try { await set(ref(rtdb, `users/${uid}`), { profile, data: db }); } catch (e) {} }
             currentUser = profile; isAdminSession = false; saveSession('user', uid, false);
@@ -1120,7 +1225,7 @@
 
         window.toggleTheme = () => { db.settings.darkMode = !db.settings.darkMode; document.body.classList.toggle('dark-mode', db.settings.darkMode); saveUserState(); };
         window.showPage = (id, el) => { document.querySelectorAll('.page-view').forEach(p => p.style.display = 'none'); const target = document.getElementById('page-' + id); if (target) target.style.display = 'block'; const titles = { home: 'الرئيسية', data: 'بيانات البرنامج', customers: 'العملاء', suppliers: 'الموردين', items: 'الأصناف', purchase: 'فواتير الشراء', sale: 'فواتير البيع', income: 'سندات الوارد', expense: 'سندات المنصرف', inventory: 'المخزن', cashbox: 'الصندوق', backup: 'نسخه احتياطية', settings: 'التهيئة', 'voucher-form': 'إضافة سند', 'invoice-builder': currentInvoiceMode === 'sale' ? 'فاتورة بيع' : 'فاتورة شراء', 'invoice-view': 'عرض الفاتورة (PDF)' }; if (titles[id]) document.getElementById('pageTitle').innerText = titles[id]; if (el) { document.querySelectorAll('#sidebar .nav-menu li').forEach(li => li.classList.remove('active')); el.classList.add('active'); } if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open'); renderTables(); };
-        window.goBackFromInvoice = () => window.showPage(currentInvoiceMode === 'purchase' ? 'purchase' : 'sale');
+        window.goBackFromInvoice = () => { editingInvoiceNumber = null; window.showPage(currentInvoiceMode === 'purchase' ? 'purchase' : 'sale'); };
         window.toggleSidebar = () => document.getElementById('sidebar').classList.toggle('open');
         window.saveProgramBaseData = () => { db.baseData.capital = +document.getElementById('dataCapital').value || 0; db.baseData.defaultDiscount = +document.getElementById('dataDiscount').value || 0; saveUserState(); renderTables(); alert('تم حفظ رأس المال والخصم الافتراضي'); };
         window.addItemType = () => { const name = document.getElementById('newItemTypeName').value.trim(); if (!name) return; if (!db.itemTypes.includes(name)) db.itemTypes.push(name); document.getElementById('newItemTypeName').value = ''; saveUserState(); renderTables(); };
@@ -1232,7 +1337,88 @@
             renderTables();
         };
 
-        window.openInvoiceBuilder = (mode) => { if (!checkLicense(currentUser).ok) return openUserApp(); currentInvoiceMode = mode; draftLines = []; document.getElementById('invBuilderTitle').innerText = mode === 'sale' ? 'فاتورة بيع' : 'فاتورة شراء'; document.getElementById('invPartyLabel').innerText = mode === 'sale' ? 'العميل' : 'المورد'; document.getElementById('invNumber').value = (mode === 'sale' ? 'SAL-' : 'PUR-') + Date.now().toString().slice(-6); document.getElementById('invDate').value = new Date().toLocaleString('ar-EG'); document.getElementById('invPaymentType').value = 'credit'; const parties = mode === 'sale' ? db.customers : db.suppliers; document.getElementById('invPartySelect').innerHTML = parties.length ? parties.map((p, i) => `<option value="${i}">${p.name}</option>`).join('') : `<option value="-1">نقدي</option>`; window.populateInvoiceItemSelect(); document.getElementById('invShipping').value = 0; document.getElementById('invDiscount').value = db.baseData.defaultDiscount || 0; document.getElementById('invPaid').value = 0; window.updatePartyPrevDebt(); renderDraftLines(); window.showPage('invoice-builder'); };
+        function revertInvoiceEffect(inv) {
+            if (!inv) return;
+            (inv.lines || []).forEach(l => {
+                const item = (typeof l.itemIndex === 'number' && db.items[l.itemIndex])
+                    ? db.items[l.itemIndex]
+                    : db.items.find(it => it.id === l.code || it.name === l.name);
+                if (!item) return;
+                if (inv.mode === 'sale') {
+                    item.qty = (Number(item.qty) || 0) + Number(l.qty || 0);
+                    item.soldQty = Math.max(0, (Number(item.soldQty) || 0) - Number(l.qty || 0));
+                } else {
+                    item.qty = (Number(item.qty) || 0) - Number(l.qty || 0);
+                    item.purchasedQty = Math.max(0, (Number(item.purchasedQty) || 0) - Number(l.qty || 0));
+                }
+            });
+            const parties = inv.mode === 'sale' ? db.customers : db.suppliers;
+            const party = parties.find(p => p.name === inv.partyName);
+            if (party) {
+                if (inv.mode === 'sale') party.debtOn = Number(inv.prev) || 0;
+                else party.debtFor = Number(inv.prev) || 0;
+            }
+            db.transactions = (db.transactions || []).filter(t => !(t.desc && t.desc.startsWith(inv.number + ' ')));
+        }
+
+        window.deleteInvoice = async (invNumber) => {
+            const idx = db.invoices.findIndex(i => i.number === invNumber);
+            if (idx < 0) return;
+            const inv = db.invoices[idx];
+            if (!confirm(`هل أنت متأكد من حذف الفاتورة "${inv.number}" وإرجاع أثرها على المخزن والصندوق؟`)) return;
+            revertInvoiceEffect(inv);
+            db.invoices.splice(idx, 1);
+            await saveUserState();
+            renderTables();
+        };
+
+        window.editInvoice = (invNumber) => {
+            const inv = db.invoices.find(i => i.number === invNumber);
+            if (!inv) return;
+            editingInvoiceNumber = inv.number;
+            currentInvoiceMode = inv.mode || 'sale';
+            draftLines = (inv.lines || []).map(l => ({ ...l }));
+
+            document.getElementById('invBuilderTitle').innerText = (currentInvoiceMode === 'sale' ? 'تعديل فاتورة بيع' : 'تعديل فاتورة شراء');
+            document.getElementById('invPartyLabel').innerText = currentInvoiceMode === 'sale' ? 'العميل' : 'المورد';
+            document.getElementById('invNumber').value = inv.number;
+            document.getElementById('invDate').value = inv.date;
+            document.getElementById('invPaymentType').value = inv.paymentType || 'credit';
+
+            const parties = currentInvoiceMode === 'sale' ? db.customers : db.suppliers;
+            const pSel = document.getElementById('invPartySelect');
+            pSel.innerHTML = parties.length ? parties.map((p, i) => `<option value="${i}">${p.name}</option>`).join('') : `<option value="-1">نقدي</option>`;
+            const pIdx = parties.findIndex(p => p.name === inv.partyName);
+            pSel.value = pIdx >= 0 ? String(pIdx) : '-1';
+
+            window.populateInvoiceItemSelect();
+            document.getElementById('invPrevDebt').value = Number(inv.prev || 0).toFixed(2);
+            document.getElementById('invDiscount').value = Number(inv.discount || 0);
+            document.getElementById('invShipping').value = Number(inv.shipping || 0);
+            document.getElementById('invPaid').value = Number(inv.paid || 0);
+            renderDraftLines();
+            window.showPage('invoice-builder');
+        };
+
+        window.openInvoiceBuilder = (mode) => {
+            if (!checkLicense(currentUser).ok) return openUserApp();
+            editingInvoiceNumber = null;
+            currentInvoiceMode = mode; draftLines = [];
+            document.getElementById('invBuilderTitle').innerText = mode === 'sale' ? 'فاتورة بيع' : 'فاتورة شراء';
+            document.getElementById('invPartyLabel').innerText = mode === 'sale' ? 'العميل' : 'المورد';
+            document.getElementById('invNumber').value = (mode === 'sale' ? 'SAL-' : 'PUR-') + Date.now().toString().slice(-6);
+            document.getElementById('invDate').value = new Date().toLocaleString('ar-EG');
+            document.getElementById('invPaymentType').value = 'credit';
+            const parties = mode === 'sale' ? db.customers : db.suppliers;
+            document.getElementById('invPartySelect').innerHTML = parties.length ? parties.map((p, i) => `<option value="${i}">${p.name}</option>`).join('') : `<option value="-1">نقدي</option>`;
+            window.populateInvoiceItemSelect();
+            document.getElementById('invShipping').value = 0;
+            document.getElementById('invDiscount').value = db.baseData.defaultDiscount || 0;
+            document.getElementById('invPaid').value = 0;
+            window.updatePartyPrevDebt();
+            renderDraftLines();
+            window.showPage('invoice-builder');
+        };
         window.onPaymentTypeChange = () => { const pType = document.getElementById('invPaymentType').value; const gt = draftLines.reduce((s, l) => s + l.total, 0); const ship = +document.getElementById('invShipping').value || 0; const prev = +document.getElementById('invPrevDebt').value || 0; const disc = +document.getElementById('invDiscount').value || 0; if (pType === 'cash') document.getElementById('invPaid').value = Math.max(0, gt + ship + prev - disc).toFixed(2); window.calcInvoiceFooter(); };
         window.populateInvoiceItemSelect = () => { document.getElementById('invItemSelect').innerHTML = db.items.length ? db.items.map((it, idx) => `<option value="${idx}">${it.name}</option>`).join('') : `<option value="-1">لا توجد أصناف</option>`; window.onInvItemChange(); };
         window.updatePartyPrevDebt = () => { const idx = +document.getElementById('invPartySelect').value, parties = currentInvoiceMode === 'sale' ? db.customers : db.suppliers; document.getElementById('invPrevDebt').value = ((idx >= 0 && parties[idx]) ? (currentInvoiceMode === 'sale' ? (parties[idx].debtOn || 0) : (parties[idx].debtFor || 0)) : 0).toFixed(2); if (document.getElementById('invPaymentType').value === 'cash') window.onPaymentTypeChange(); else window.calcInvoiceFooter(); };
@@ -1247,10 +1433,19 @@
         window.openSavedInvoice = (invNumber) => { const inv = db.invoices.find(i => i.number === invNumber); if (!inv) return; currentInvoiceMode = inv.mode || 'sale'; renderInvoiceSheet(inv); window.showPage('invoice-view'); };
         window.executeInvoiceSubmit = async (shouldPrint) => {
             window.closeInvoiceModal();
+            let oldInvBackup = null;
+            let oldInvIdx = -1;
+            if (editingInvoiceNumber) {
+                oldInvIdx = db.invoices.findIndex(i => i.number === editingInvoiceNumber);
+                if (oldInvIdx >= 0) {
+                    oldInvBackup = JSON.parse(JSON.stringify(db.invoices[oldInvIdx]));
+                    revertInvoiceEffect(oldInvBackup);
+                }
+            }
             if (currentInvoiceMode === 'sale') {
                 const qtyByItem = {};
-                for (const l of draftLines) { const item = db.items[l.itemIndex]; if (!item) continue; if (Number(l.price || 0) < Number(item.buyPrice || 0)) return alert(`⚠️ تحذير: الصنف "${item.name}" مسعّر بأقل من سعر الشراء.`); qtyByItem[l.itemIndex] = (qtyByItem[l.itemIndex] || 0) + Number(l.qty || 0); }
-                for (const [itemIdx, neededQty] of Object.entries(qtyByItem)) { const item = db.items[Number(itemIdx)]; if (item && neededQty > Number(item.qty || 0)) return alert(`⚠️ تحذير: كمية الصنف "${item.name}" تتجاوز المتوفر في المخزن.`); }
+                for (const l of draftLines) { const item = db.items[l.itemIndex]; if (!item) continue; if (Number(l.price || 0) < Number(item.buyPrice || 0)) { if (oldInvBackup) { db.invoices[oldInvIdx] = oldInvBackup; } return alert(`⚠️ تحذير: الصنف "${item.name}" مسعّر بأقل من سعر الشراء.`); } qtyByItem[l.itemIndex] = (qtyByItem[l.itemIndex] || 0) + Number(l.qty || 0); }
+                for (const [itemIdx, neededQty] of Object.entries(qtyByItem)) { const item = db.items[Number(itemIdx)]; if (item && neededQty > Number(item.qty || 0)) { if (oldInvBackup) { db.invoices[oldInvIdx] = oldInvBackup; } return alert(`⚠️ تحذير: كمية الصنف "${item.name}" تتجاوز المتوفر في المخزن.`); } }
             }
             const partyIdx = +document.getElementById('invPartySelect').value, parties = currentInvoiceMode === 'sale' ? db.customers : db.suppliers;
             const partyObj = (partyIdx >= 0 && parties[partyIdx]) ? parties[partyIdx] : { name: 'نقدي', phone1: '-', address: '-', id: '-' };
@@ -1264,8 +1459,14 @@
             draftLines.forEach(l => { const item = db.items[l.itemIndex]; if (item) { if (currentInvoiceMode === 'sale') { item.qty = (item.qty || 0) - l.qty; item.soldQty = (item.soldQty || 0) + l.qty; } else { item.qty = (item.qty || 0) + l.qty; item.purchasedQty = (item.purchasedQty || 0) + l.qty; } } });
             if (partyIdx >= 0 && parties[partyIdx]) { if (currentInvoiceMode === 'sale') parties[partyIdx].debtOn = finalDueAfterPaid; else parties[partyIdx].debtFor = finalDueAfterPaid; }
             if (paid > 0) db.transactions.push({ type: currentInvoiceMode === 'sale' ? 'بيع' : 'شراء', desc: `${inv.number} (${paymentLabel}) - ${partyObj.name}`, amount: paid, direction: currentInvoiceMode === 'sale' ? 'in' : 'out', date: new Date().toLocaleDateString('ar-EG') });
-            db.invoices.unshift(inv); currentUser.invoicesUsed = (currentUser.invoicesUsed || 0) + 1;
-            await saveUserState(); document.getElementById('sideLicense').innerText = `فواتير: ${currentUser.invoicesUsed}/${currentUser.maxFreeInvoices || 50}`;
+            if (oldInvIdx >= 0) {
+                db.invoices[oldInvIdx] = inv;
+            } else {
+                db.invoices.unshift(inv);
+                currentUser.invoicesUsed = (currentUser.invoicesUsed || 0) + 1;
+            }
+            editingInvoiceNumber = null;
+            await saveUserState(); document.getElementById('sideLicense').innerText = currentUser.unlimitedAccess ? 'فتح بدون قيود (غير محدود)' : `فواتير: ${currentUser.invoicesUsed}/${currentUser.maxFreeInvoices || 50}`;
             renderInvoiceSheet(inv); window.showPage('invoice-view');
             await downloadInvoiceFile(inv);
             if (shouldPrint) setTimeout(() => window.print(), 300);
@@ -1294,7 +1495,7 @@
                     .map(({ v, i }) => `<tr><td>${v.code}</td><td>${v.date}</td><td>${v.partyType}</td><td>${v.partyName}</td><td>${v.amount.toFixed(2)}</td><td>${v.notes}</td><td class="no-print"><button class="btn btn-sm btn-warn" onclick="window.openVoucherForm('${dir}', ${i})">تعديل</button> <button class="btn btn-sm btn-danger" onclick="window.deleteVoucher(${i})">حذف</button></td></tr>`).join('');
             };
             rv('in', 'table-income', 'search-income'); rv('out', 'table-expense', 'search-expense');
-            const ri = (mode, tId, sId) => { const q = (document.getElementById(sId)?.value || '').toLowerCase(); document.getElementById(tId).innerHTML = db.invoices.filter(inv => inv.mode === mode && (!q || (inv.number || '').toLowerCase().includes(q) || (inv.partyName || '').toLowerCase().includes(q))).map(inv => `<tr class="clickable-row" title="اضغط لعرض الفاتورة PDF" onclick="window.openSavedInvoice('${inv.number}')"><td><strong>${inv.number}</strong></td><td>${inv.partyName}</td><td>${inv.paymentLabel || 'آجل'}</td><td>${inv.date}</td><td>${inv.grandTotal.toFixed(2)}</td><td>${(inv.paid || 0).toFixed(2)}</td><td>${inv.remaining.toFixed(2)}</td></tr>`).join(''); };
+            const ri = (mode, tId, sId) => { const q = (document.getElementById(sId)?.value || '').toLowerCase(); document.getElementById(tId).innerHTML = db.invoices.filter(inv => inv.mode === mode && (!q || (inv.number || '').toLowerCase().includes(q) || (inv.partyName || '').toLowerCase().includes(q))).map(inv => `<tr class="clickable-row" title="اضغط لعرض الفاتورة PDF" onclick="window.openSavedInvoice('${inv.number}')"><td><strong>${inv.number}</strong></td><td>${inv.partyName}</td><td>${inv.paymentLabel || 'آجل'}</td><td>${inv.date}</td><td>${inv.grandTotal.toFixed(2)}</td><td>${(inv.paid || 0).toFixed(2)}</td><td>${inv.remaining.toFixed(2)}</td><td class="no-print" onclick="event.stopPropagation()"><button class="btn btn-sm btn-warn" onclick="window.editInvoice('${inv.number}')">تعديل</button> <button class="btn btn-sm btn-danger" onclick="window.deleteInvoice('${inv.number}')">حذف</button></td></tr>`).join(''); };
             ri('purchase', 'table-purchase-invoices', 'search-purchase'); ri('sale', 'table-sale-invoices', 'search-sale');
             let cash = 0; const cq = (document.getElementById('search-cashbox')?.value || '').toLowerCase();
             document.getElementById('table-cashbox').innerHTML = db.transactions.map(t => { if (t.direction === 'in') cash += t.amount; else if (t.direction === 'out') cash -= t.amount; if (cq && !(t.desc || '').toLowerCase().includes(cq)) return ''; return `<tr><td>${t.type}</td><td>${t.desc}</td><td>${t.amount.toFixed(2)}</td><td>${t.date}</td></tr>`; }).join('');
