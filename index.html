@@ -12,6 +12,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
     <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
     <link rel="manifest" href="./manifest.webmanifest" id="pwa-manifest">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
     <style>
         :root {
             --primary: #0f766e; --primary-dark: #115e59; --bg-light: #f1f5f9;
@@ -53,7 +54,7 @@
         .section-box { background: var(--white); padding: 18px; border-radius: 10px; border: 1px solid var(--border); }
         .page-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 2px solid var(--bg-light); }
         .page-header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .header-actions { display: flex; align-items: center; gap: 8px; }
+        .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .back-arrow { background: var(--panel-bg); color: var(--text-dark); border: 1px solid var(--border); width: 36px; height: 36px; border-radius: 8px; font-size: 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
         .search-bar { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-bg); color: var(--text-dark); margin-bottom: 12px; }
         .dashboard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
@@ -125,6 +126,15 @@
         .inv-footer-msg { margin-top: 20px; text-align: center; font-size: 12px; color: #64748b; }
         .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 20px; }
         .modal-box { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 22px; width: 100%; max-width: 420px; text-align: right; }
+
+        /* تنسيق شبكة الفاتورة المتجاوبة للهاتف (خانتين في كل صف) */
+        .inv-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .inv-grid-2 .form-group { margin-bottom: 0; }
+        .inv-grid-2 .form-group label { font-size: 12px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .inv-grid-2 .form-group input, .inv-grid-2 .form-group select { padding: 8px; font-size: 13px; }
+        .inv-section-box { background: var(--panel-bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+        .inv-final-input { font-weight: bold; color: var(--primary) !important; background: rgba(15, 118, 110, 0.08) !important; border-color: var(--primary) !important; }
+
         @media (max-width: 768px) {
             .sidebar { right: -260px; } .sidebar.open { right: 0; }
             .main-content { margin-right: 0; width: 100%; padding: 10px; padding-bottom: 90px; }
@@ -143,8 +153,8 @@
         <div class="modal-box" style="text-align:center;">
             <h3 style="color:var(--primary);margin-bottom:8px;">إضافة الفاتورة</h3>
             <div style="display:flex;flex-direction:column;gap:8px;">
-                <button class="btn" onclick="executeInvoiceSubmit(false)">💾 حفظ وعرض الفاتورة</button>
-                <button class="btn btn-pdf" onclick="executeInvoiceSubmit(true)">🖨️ طباعة PDF وحفظ</button>
+                <button class="btn" onclick="executeInvoiceSubmit(false)">💾 حفظ وتنزيل الفاتورة تلقائياً</button>
+                <button class="btn btn-pdf" onclick="executeInvoiceSubmit(true)">🖨️ طباعة PDF وحفظ وتنزيل</button>
                 <button class="btn btn-danger" onclick="closeInvoiceModal()">إلغاء</button>
             </div>
         </div>
@@ -309,6 +319,19 @@
                     </div>
                 </div>
                 <button class="btn btn-auto" onclick="saveProgramBaseData()">💾 حفظ رأس المال والخصم</button>
+
+                <div style="margin-top:24px;padding-top:16px;border-top:2px solid var(--bg-light);">
+                    <h3 style="margin-bottom:12px;color:var(--primary);">إعدادات التهيئة والفاتورة</h3>
+                    <div class="form-grid">
+                        <div class="form-group"><label>اسم الشركة / المتجر</label><input type="text" id="settingStoreName"></div>
+                        <div class="form-group"><label>وصف أسفل الاسم بالفاتورة</label><input type="text" id="settingSubtitle" placeholder="فاتورة بيع منسقة وشاملة المخازن"></div>
+                        <div class="form-group"><label>تليفونات الشركة</label><input type="text" id="settingPhones"></div>
+                        <div class="form-group"><label>الرقم السري للتفريغ</label><input type="password" id="settingWipePin"></div>
+                    </div>
+                    <div class="form-group"><label>رسالة أسفل الفاتورة</label><textarea id="settingInvoiceFooter"></textarea></div>
+                    <button class="btn btn-auto" onclick="saveSettings()">💾 حفظ التهيئة</button>
+                </div>
+
                 <div style="margin-top:24px;padding-top:16px;border-top:2px solid var(--bg-light);">
                     <h3 style="margin-bottom:10px;color:var(--primary);">أنواع الأصناف</h3>
                     <div class="form-grid" style="margin-bottom:12px;">
@@ -395,43 +418,118 @@
             </div>
 
             <div id="page-invoice-builder" class="page-view section-box" style="display:none;">
-                <div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="goBackFromInvoice()">➔</button><h2 id="invBuilderTitle">فاتورة</h2></div></div>
-                <div class="form-grid" style="margin-bottom:12px;">
-                    <div class="form-group"><label>رقم الفاتورة</label><input type="text" id="invNumber" readonly></div>
-                    <div class="form-group"><label>التاريخ</label><input type="text" id="invDate" readonly></div>
-                    <div class="form-group"><label id="invPartyLabel">العميل</label><select id="invPartySelect" onchange="updatePartyPrevDebt()"></select></div>
-                    <div class="form-group">
-                        <label>نوع الفاتورة</label>
-                        <select id="invPaymentType" onchange="onPaymentTypeChange()">
-                            <option value="credit">آجل</option>
-                            <option value="cash">نقدي</option>
-                        </select>
+                <div class="page-header">
+                    <div class="page-header-right">
+                        <button class="back-arrow" onclick="goBackFromInvoice()">➔</button>
+                        <h2 id="invBuilderTitle">فاتورة</h2>
                     </div>
                 </div>
-                <div class="form-grid" style="margin-bottom:10px;">
-                    <div class="form-group"><label>الصنف</label><select id="invItemSelect" onchange="onInvItemChange()"></select></div>
-                    <div class="form-group"><label>السعر</label><input type="number" id="invItemPrice" step="0.01" oninput="calcLineTotal()"></div>
-                    <div class="form-group"><label>الكمية</label><input type="number" id="invItemQty" value="1" min="1" oninput="calcLineTotal()"></div>
-                    <div class="form-group"><label>إجمالي الصنف</label><input type="number" id="invLineTotal" readonly></div>
+
+                <div class="inv-section-box">
+                    <div class="inv-grid-2">
+                        <div class="form-group">
+                            <label>رقم الفاتورة</label>
+                            <input type="text" id="invNumber" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label>التاريخ</label>
+                            <input type="text" id="invDate" readonly>
+                        </div>
+                    </div>
+                    <div class="inv-grid-2" style="margin-bottom:0;">
+                        <div class="form-group">
+                            <label id="invPartyLabel">العميل</label>
+                            <select id="invPartySelect" onchange="updatePartyPrevDebt()"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>نوع الفاتورة</label>
+                            <select id="invPaymentType" onchange="onPaymentTypeChange()">
+                                <option value="credit">آجل</option>
+                                <option value="cash">نقدي</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
-                <button class="btn btn-auto" onclick="addLineToInvoice()">➕ إضافة صنف</button>
-                <div class="table-responsive" style="margin-top:10px;"><table><thead><tr><th>الكود</th><th>الصنف</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th><th>حذف</th></tr></thead><tbody id="invLinesBody"></tbody></table></div>
-                <div class="form-grid" style="margin-top:12px;">
-                    <div class="form-group"><label>الإجمالي الفرعي</label><input type="text" id="invGrandTotal" readonly></div>
-                    <div class="form-group"><label>مصاريف الشحن / خدمة</label><input type="number" id="invShipping" value="0" step="0.01" oninput="calcInvoiceFooter()"></div>
-                    <div class="form-group"><label>السابق</label><input type="text" id="invPrevDebt" readonly></div>
-                    <div class="form-group"><label>الخصم</label><input type="number" id="invDiscount" value="0" step="0.01" oninput="calcInvoiceFooter()"></div>
-                    <div class="form-group"><label>المدفوع</label><input type="number" id="invPaid" value="0" step="0.01" oninput="calcInvoiceFooter()"></div>
-                    <div class="form-group"><label>المستحق النهائي (بعد خصم المدفوع)</label><input type="text" id="invRemaining" readonly></div>
+
+                <div class="inv-section-box">
+                    <div class="inv-grid-2">
+                        <div class="form-group">
+                            <label>الصنف</label>
+                            <select id="invItemSelect" onchange="onInvItemChange()"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>الكمية</label>
+                            <input type="number" id="invItemQty" value="1" min="1" oninput="calcLineTotal()">
+                        </div>
+                    </div>
+                    <div class="inv-grid-2">
+                        <div class="form-group">
+                            <label>السعر</label>
+                            <input type="number" id="invItemPrice" step="0.01" oninput="calcLineTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>إجمالي الصنف</label>
+                            <input type="number" id="invLineTotal" readonly>
+                        </div>
+                    </div>
+                    <button class="btn" onclick="addLineToInvoice()">➕ إضافة الصنف</button>
                 </div>
-                <button class="btn" style="margin-top:12px;" onclick="openInvoiceChoiceModal()">➕ إضافة الفاتورة</button>
+
+                <div class="table-responsive" style="margin-bottom:12px;">
+                    <table>
+                        <thead>
+                            <tr><th>الكود</th><th>الصنف</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th><th>حذف</th></tr>
+                        </thead>
+                        <tbody id="invLinesBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="inv-section-box">
+                    <div class="inv-grid-2">
+                        <div class="form-group">
+                            <label>الإجمالي الفرعي</label>
+                            <input type="text" id="invGrandTotal" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label>السابق</label>
+                            <input type="text" id="invPrevDebt" readonly>
+                        </div>
+                    </div>
+                    <div class="inv-grid-2">
+                        <div class="form-group">
+                            <label>الخصم</label>
+                            <input type="number" id="invDiscount" value="0" step="0.01" oninput="calcInvoiceFooter()">
+                        </div>
+                        <div class="form-group">
+                            <label>مصاريف الشحن / خدمة</label>
+                            <input type="number" id="invShipping" value="0" step="0.01" oninput="calcInvoiceFooter()">
+                        </div>
+                    </div>
+                    <div class="inv-grid-2" style="margin-bottom:0;">
+                        <div class="form-group">
+                            <label>المدفوع</label>
+                            <input type="number" id="invPaid" value="0" step="0.01" oninput="calcInvoiceFooter()">
+                        </div>
+                        <div class="form-group">
+                            <label>المستحق النهائي</label>
+                            <input type="text" id="invRemaining" class="inv-final-input" readonly>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-success" style="margin-top:8px;" onclick="openInvoiceChoiceModal()">💾 حفظ وإضافة الفاتورة</button>
             </div>
 
             <div id="page-invoice-view" class="page-view section-box" style="display:none;">
                 <div class="page-header no-print">
                     <div class="page-header-right"><button class="back-arrow" id="invViewBackBtn" onclick="goBackFromInvoice()">➔</button><h2>عرض الفاتورة (PDF)</h2></div>
-                    <button class="btn-icon-print" title="طباعة PDF" onclick="window.print()">🖨️</button>
+                    <div class="header-actions">
+                        <button class="btn btn-sm btn-warn" onclick="pickInvoiceFolder()">📁 اختيار مجلد الفواتير</button>
+                        <button class="btn btn-sm btn-success" onclick="downloadCurrentInvoiceFile()">⬇️ تنزيل PDF</button>
+                        <button class="btn-icon-print" title="طباعة PDF" onclick="window.print()">🖨️</button>
+                    </div>
                 </div>
+                <p id="invoiceFolderStatus" class="no-print" style="font-size:12px;color:var(--muted);margin-bottom:10px;">المجلد: Downloads (افتراضي)</p>
                 <div id="invoiceSheetContainer"></div>
             </div>
 
@@ -503,15 +601,7 @@
 
             <div id="page-settings" class="page-view section-box" style="display:none;">
                 <div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showPage('home')">➔</button><h2>التهيئة</h2></div></div>
-                <div class="form-grid">
-                    <div class="form-group"><label>اسم الشركة / المتجر</label><input type="text" id="settingStoreName"></div>
-                    <div class="form-group"><label>وصف أسفل الاسم بالفاتورة</label><input type="text" id="settingSubtitle" placeholder="فاتورة بيع منسقة وشاملة المخازن"></div>
-                    <div class="form-group"><label>تليفونات الشركة</label><input type="text" id="settingPhones"></div>
-                    <div class="form-group"><label>الرقم السري للتفريغ</label><input type="password" id="settingWipePin"></div>
-                </div>
-                <div class="form-group"><label>رسالة أسفل الفاتورة</label><textarea id="settingInvoiceFooter"></textarea></div>
-                <button class="btn btn-auto" onclick="saveSettings()">💾 حفظ</button>
-                <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border);">
+                <div>
                     <h3 style="color:var(--danger);margin-bottom:8px;">تفريغ البرنامج</h3>
                     <div class="form-grid"><input type="password" id="wipeConfirmPin" placeholder="الرقم السري"><button class="btn btn-auto btn-danger" onclick="wipeProgramData()">تفريغ</button></div>
                 </div>
@@ -612,7 +702,7 @@
 
         let adminConfig = JSON.parse(localStorage.getItem('accAdminConfig')) || { adminEmail: 'Mohmedtay1111@gmail.com', adminPass: '191991', prices: { '1m': 100, '3m': 270, '6m': 500, '12m': 900 }, depositNumber: '01000000000', whatsappNumber: '201000000000', requests: [] };
         let allUsersCache = JSON.parse(localStorage.getItem('accAllUsers')) || [];
-        let currentUser = null, isAdminSession = false, selectedPlanKey = '1m', currentInvoiceMode = 'sale', draftLines = [];
+        let currentUser = null, isAdminSession = false, selectedPlanKey = '1m', currentInvoiceMode = 'sale', draftLines = [], lastViewedInvoice = null, invoiceDirHandle = null;
         let db = { customers: [], suppliers: [], items: [], invoices: [], transactions: [], vouchers: [], itemTypes: ['عام', 'منظفات', 'ورقيات', 'مستحضرات'], baseData: { capital: 0, defaultDiscount: 0 }, settings: { storeName: 'المحاسبي', subtitle: 'فاتورة بيع منسقة وشاملة المخازن', phones: '', invoiceFooter: 'شكراً لتعاملكم معنا ✨ أهلاً بكم في المحاسبي', wipePin: '1234', darkMode: false, logoDataUrl: '', bgDataUrl: '' } };
         const planLabels = { '1m': 'شهر', '3m': '3 شهور', '6m': '6 شهور', '12m': 'سنة' };
 
@@ -666,6 +756,132 @@
         function ensureDbShape() { if (!db.vouchers) db.vouchers = []; if (!db.itemTypes || !db.itemTypes.length) db.itemTypes = ['عام']; if (!db.baseData) db.baseData = { capital: 0, defaultDiscount: 0 }; if (!db.settings) db.settings = { storeName: 'المحاسبي', subtitle: 'فاتورة بيع منسقة وشاملة المخازن', phones: '', invoiceFooter: 'شكراً لتعاملكم معنا', wipePin: '1234', darkMode: false, logoDataUrl: '', bgDataUrl: '' }; }
         function checkLicense(u) { if (u.isAdminView) return { ok: true }; if (u.status === 'disabled') return { ok: false, reason: 'تم تعطيل حسابك من قِبل الإدارة.' }; if (!u.isSubscribed && (u.invoicesUsed || 0) >= (u.maxFreeInvoices ?? 50)) return { ok: false, reason: 'تم الوصول للحد المجاني (50 فاتورة).' }; if (u.expiresAt && new Date() > new Date(u.expiresAt)) return { ok: false, reason: 'انتهت مدة الصلاحية.' }; return { ok: true }; }
         function isExpiredUser(u) { return (!u.isSubscribed && (u.invoicesUsed || 0) >= (u.maxFreeInvoices ?? 50)) || (u.expiresAt && new Date() > new Date(u.expiresAt)); }
+
+        function buildInvoiceHtml(inv) {
+            const logoHtml = db.settings.logoDataUrl ? `<img src="${db.settings.logoDataUrl}" class="inv-logo" alt="شعار"><br>` : '';
+            return `<div class="invoice-sheet"><div class="inv-header-box">${logoHtml}<h1>${db.settings.storeName || 'المحاسبي'} ✨</h1><div class="inv-subtitle">${db.settings.subtitle || 'فاتورة بيع منسقة وشاملة المخازن'}</div>${db.settings.phones ? `<div style="font-size:12px;color:#475569;margin-top:4px;">${db.settings.phones}</div>` : ''}</div><div class="inv-meta-rows"><div class="inv-meta-col right"><div><strong>الاسم:</strong> ${inv.partyName}</div><div><strong>رقم التليفون:</strong> ${inv.partyPhone || '-'}</div><div><strong>العنوان:</strong> ${inv.partyAddress || '-'}</div></div><div class="inv-meta-col left"><div><strong>التاريخ:</strong> ${inv.date}</div><div><strong>النوع:</strong> ${inv.paymentLabel || 'آجل'}</div><div><strong>رقم الفاتورة:</strong> ${inv.number}</div></div></div><table class="inv-table"><thead><tr><th>الصنف / المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${inv.lines.map(l => `<tr><td>${l.name}</td><td>${l.qty}</td><td>${l.price.toFixed(0)} ج</td><td>${l.total.toFixed(0)} ج</td></tr>`).join('')}</tbody></table><div class="inv-summary"><div class="inv-sum-row"><span>المجموع الفرعي (المنتجات):</span><strong>${inv.subTotal.toFixed(0)} جنيه</strong></div><div class="inv-sum-row shipping"><span>🚚 خدمة مصاريف الشحن:</span><span>+${inv.shipping.toFixed(0)} جنيه</span></div><div class="inv-sum-row discount"><span>🎁 الخصم الممنوح للفاتورة:</span><span>-${inv.discount.toFixed(0)} جنيه</span></div><div class="inv-sum-row paid"><span>💵 المدفوع:</span><span>-${(inv.paid || 0).toFixed(0)} جنيه</span></div><div class="inv-sum-row grand"><span>💰 الإجمالي الكلي المستحق النهائي:</span><span>${inv.remaining.toFixed(0)} جنيه مصري</span></div></div><div class="inv-footer-msg">${db.settings.invoiceFooter || 'شكراً لتعاملكم معنا ✨'}</div></div>`;
+        }
+
+        function sanitizeFilePart(val) {
+            return String(val || '').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_');
+        }
+
+        function updateFolderStatusLabel() {
+            const el = document.getElementById('invoiceFolderStatus');
+            if (!el) return;
+            const sysName = sanitizeFilePart(db.settings.storeName || 'المحاسبي');
+            if (invoiceDirHandle) el.innerText = `المجلد المربوط: ${invoiceDirHandle.name} (اسم النظام: ${sysName})`;
+            else if (window.AndroidInvoiceBridge) el.innerText = `مجلد التطبيق: ${sysName}`;
+            else el.innerText = `المجلد: Downloads (المتصفح يمنع إنشاء مجلد جديد تلقائياً بدون اختيار يدوي)`;
+        }
+
+        window.pickInvoiceFolder = async () => {
+            if (typeof window.showDirectoryPicker !== 'function') {
+                return alert('متصفحك الحالي لا يدعم اختيار مجلد مباشر (يحتاج Chrome/Edge على الكمبيوتر أو تغليف التطبيق لأندرويد).');
+            }
+            try {
+                invoiceDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                localStorage.setItem('accInvoiceFolderName', invoiceDirHandle.name);
+                updateFolderStatusLabel();
+                alert(`تم ربط المجلد "${invoiceDirHandle.name}" لحفظ الفواتير تلقائياً.`);
+            } catch (e) {}
+        };
+
+        async function writeBlobToPickedFolder(fileName, blob) {
+            if (!invoiceDirHandle) return false;
+            try {
+                const perm = await invoiceDirHandle.queryPermission({ mode: 'readwrite' });
+                if (perm !== 'granted') {
+                    const req = await invoiceDirHandle.requestPermission({ mode: 'readwrite' });
+                    if (req !== 'granted') return false;
+                }
+                const fileHandle = await invoiceDirHandle.getFileHandle(fileName, { create: true });
+                const writable = await fileHandle.createWritable();
+                await writable.write(blob);
+                await writable.close();
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(String(reader.result || '').split(',')[1] || '');
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function buildStandaloneInvoiceHtmlBlob(inv, fileBase) {
+            const htmlDoc = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${fileBase}</title><style>body{font-family:'Segoe UI',Tahoma,sans-serif;padding:20px;background:#fff;color:#1e293b}.invoice-sheet{border:1.5px solid #1e293b;padding:20px;max-width:780px;margin:0 auto}.inv-header-box{text-align:center;border-bottom:2px dotted #94a3b8;padding-bottom:12px;margin-bottom:14px}.inv-logo{max-height:70px;margin-bottom:6px}.inv-meta-rows{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;font-size:13px}.inv-meta-col.left{text-align:left}.inv-table{width:100%;border-collapse:collapse;margin-bottom:16px}.inv-table th,.inv-table td{border:1px solid #cbd5e1;padding:8px;text-align:center}.inv-summary{font-size:13px}.inv-sum-row{display:flex;justify-content:space-between;padding:5px 0}.inv-sum-row.grand{border-top:1.5px dotted #94a3b8;margin-top:8px;padding-top:10px;font-weight:bold;font-size:15px}.inv-footer-msg{text-align:center;margin-top:18px;color:#64748b;font-size:12px}</style></head><body>${buildInvoiceHtml(inv)}</body></html>`;
+            return new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+        }
+
+        async function downloadInvoiceFile(inv) {
+            if (!inv) return;
+            const systemName = sanitizeFilePart(db.settings.storeName || 'المحاسبي');
+            const invNum = sanitizeFilePart(inv.number || Date.now());
+            const fileBase = `${systemName}_${invNum}`;
+
+            let finalBlob = null;
+            let finalName = `${fileBase}.html`;
+
+            const holder = document.createElement('div');
+            holder.style.position = 'fixed';
+            holder.style.left = '-9999px';
+            holder.style.top = '0';
+            holder.style.width = '780px';
+            holder.style.background = '#ffffff';
+            holder.innerHTML = buildInvoiceHtml(inv);
+            document.body.appendChild(holder);
+
+            try {
+                if (typeof window.html2pdf === 'function') {
+                    finalBlob = await window.html2pdf()
+                        .set({
+                            margin: 6,
+                            filename: `${fileBase}.pdf`,
+                            image: { type: 'jpeg', quality: 0.96 },
+                            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+                            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                        })
+                        .from(holder.firstElementChild)
+                        .outputPdf('blob');
+                    finalName = `${fileBase}.pdf`;
+                } else {
+                    finalBlob = buildStandaloneInvoiceHtmlBlob(inv, fileBase);
+                }
+            } catch (err) {
+                finalBlob = buildStandaloneInvoiceHtmlBlob(inv, fileBase);
+            } finally {
+                holder.remove();
+            }
+
+            if (window.AndroidInvoiceBridge && typeof window.AndroidInvoiceBridge.saveInvoice === 'function') {
+                const b64 = await blobToBase64(finalBlob);
+                window.AndroidInvoiceBridge.saveInvoice(systemName, finalName, b64);
+                return;
+            }
+
+            const savedInFolder = await writeBlobToPickedFolder(finalName, finalBlob);
+            if (savedInFolder) return;
+
+            const url = URL.createObjectURL(finalBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = finalName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        window.downloadCurrentInvoiceFile = async () => {
+            if (!lastViewedInvoice) return;
+            await downloadInvoiceFile(lastViewedInvoice);
+        };
 
         window.openSupportWhatsApp = () => {
             const raw = String(adminConfig.whatsappNumber || '').replace(/\D/g, '');
@@ -745,7 +961,7 @@
             document.getElementById('settingPhones').value = db.settings.phones || ''; document.getElementById('settingInvoiceFooter').value = db.settings.invoiceFooter || '';
             document.getElementById('settingWipePin').value = db.settings.wipePin || '1234';
             document.getElementById('dataCapital').value = db.baseData.capital || 0; document.getElementById('dataDiscount').value = db.baseData.defaultDiscount || 0;
-            applyVisualSettings(); renderTables();
+            applyVisualSettings(); updateFolderStatusLabel(); renderTables();
         }
 
         window.openUserModeFromAdmin = (targetUid = null) => {
@@ -805,7 +1021,7 @@
             await saveAdminConfigToCloud();
             alert('تم حفظ الأسعار ورقم التحويل ورقم الواتساب');
         };
-        window.saveAdminAccount = async () => { const newEmail = document.getElementById('adminAccountEmail').value.trim(), newPass = document.getElementById('adminAccountPass').value.trim(); if (!newEmail || !newPass) return alert('أدخل الإيميل والرقم السري'); adminConfig.adminEmail = newEmail; adminConfig.adminPass = newPass; await saveAdminConfigToCloud(); document.getElementById('adminSideEmail').innerText = newEmail; alert('تم تحديث بيانات حساب الإدارة'); };
+        window.saveAdminAccount = async () => { const newEmail = document.getElementById('adminAccountEmail').value.trim(), newPass = document.getElementById('adminAccountPass').value.trim(); if (!newEmail || !newPass) return alert('أدخل الإيميل والرقم السري'); adminConfig.adminEmail = newEmail; adminConfig.adminPass = newPass; await saveAdminConfigToCloud(); document.getElementById('adminSideEmail').innerText = newEmail; alert('تم تحديث بيانات الإدارة'); };
         function renderPlans() { document.getElementById('planCards').innerHTML = Object.keys(planLabels).map(k => `<div class="plan-card ${selectedPlanKey === k ? 'active' : ''}" onclick="window.selectPlan('${k}')"><strong>${planLabels[k]}</strong><div style="color:var(--primary);margin-top:4px;">${adminConfig.prices[k]}</div></div>`).join(''); }
         window.selectPlan = (k) => { selectedPlanKey = k; renderPlans(); };
         window.submitSubscriptionRequest = async () => { if (!currentUser) return; const req = { uid: currentUser.uid, userId: currentUser.id, name: currentUser.name, phone: currentUser.phone, email: currentUser.email, planKey: selectedPlanKey, price: adminConfig.prices[selectedPlanKey], status: 'قيد المراجعة', date: new Date().toLocaleDateString('ar-EG') }; if (rtdbReady && navigator.onLine) { const p = await push(ref(rtdb, 'subscription_requests'), req); req.key = p.key; } adminConfig.requests.unshift(req); localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig)); document.getElementById('depositInfoBox').style.display = 'block'; document.getElementById('depositNumberText').innerText = adminConfig.depositNumber || 'غير محدد'; document.getElementById('requestStatusText').innerText = 'تم إرسال الطلب بنجاح إلى الإدارة'; };
@@ -1050,13 +1266,16 @@
             if (paid > 0) db.transactions.push({ type: currentInvoiceMode === 'sale' ? 'بيع' : 'شراء', desc: `${inv.number} (${paymentLabel}) - ${partyObj.name}`, amount: paid, direction: currentInvoiceMode === 'sale' ? 'in' : 'out', date: new Date().toLocaleDateString('ar-EG') });
             db.invoices.unshift(inv); currentUser.invoicesUsed = (currentUser.invoicesUsed || 0) + 1;
             await saveUserState(); document.getElementById('sideLicense').innerText = `فواتير: ${currentUser.invoicesUsed}/${currentUser.maxFreeInvoices || 50}`;
-            renderInvoiceSheet(inv); window.showPage('invoice-view'); if (shouldPrint) setTimeout(() => window.print(), 250);
+            renderInvoiceSheet(inv); window.showPage('invoice-view');
+            await downloadInvoiceFile(inv);
+            if (shouldPrint) setTimeout(() => window.print(), 300);
         };
         function renderInvoiceSheet(inv) {
-            const logoHtml = db.settings.logoDataUrl ? `<img src="${db.settings.logoDataUrl}" class="inv-logo" alt="شعار"><br>` : '';
-            document.getElementById('invoiceSheetContainer').innerHTML = `<div class="invoice-sheet"><div class="inv-header-box">${logoHtml}<h1>${db.settings.storeName || 'المحاسبي'} ✨</h1><div class="inv-subtitle">${db.settings.subtitle || 'فاتورة بيع منسقة وشاملة المخازن'}</div>${db.settings.phones ? `<div style="font-size:12px;color:#475569;margin-top:4px;">${db.settings.phones}</div>` : ''}</div><div class="inv-meta-rows"><div class="inv-meta-col right"><div><strong>الاسم:</strong> ${inv.partyName}</div><div><strong>رقم التليفون:</strong> ${inv.partyPhone || '-'}</div><div><strong>العنوان:</strong> ${inv.partyAddress || '-'}</div></div><div class="inv-meta-col left"><div><strong>التاريخ:</strong> ${inv.date}</div><div><strong>النوع:</strong> ${inv.paymentLabel || 'آجل'}</div><div><strong>رقم الفاتورة:</strong> ${inv.number}</div></div></div><table class="inv-table"><thead><tr><th>الصنف / المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${inv.lines.map(l => `<tr><td>${l.name}</td><td>${l.qty}</td><td>${l.price.toFixed(0)} ج</td><td>${l.total.toFixed(0)} ج</td></tr>`).join('')}</tbody></table><div class="inv-summary"><div class="inv-sum-row"><span>المجموع الفرعي (المنتجات):</span><strong>${inv.subTotal.toFixed(0)} جنيه</strong></div><div class="inv-sum-row shipping"><span>🚚 خدمة مصاريف الشحن:</span><span>+${inv.shipping.toFixed(0)} جنيه</span></div><div class="inv-sum-row discount"><span>🎁 الخصم الممنوح للفاتورة:</span><span>-${inv.discount.toFixed(0)} جنيه</span></div><div class="inv-sum-row paid"><span>💵 المدفوع:</span><span>-${(inv.paid || 0).toFixed(0)} جنيه</span></div><div class="inv-sum-row grand"><span>💰 الإجمالي الكلي المستحق النهائي:</span><span>${inv.remaining.toFixed(0)} جنيه مصري</span></div></div><div class="inv-footer-msg">${db.settings.invoiceFooter || 'شكراً لتعاملكم معنا ✨'}</div></div>`;
+            lastViewedInvoice = inv;
+            updateFolderStatusLabel();
+            document.getElementById('invoiceSheetContainer').innerHTML = buildInvoiceHtml(inv);
         }
-        window.saveSettings = () => { db.settings.storeName = document.getElementById('settingStoreName').value.trim() || 'المحاسبي'; db.settings.subtitle = document.getElementById('settingSubtitle').value.trim(); db.settings.phones = document.getElementById('settingPhones').value.trim(); db.settings.invoiceFooter = document.getElementById('settingInvoiceFooter').value.trim(); db.settings.wipePin = document.getElementById('settingWipePin').value.trim() || '1234'; document.getElementById('storeNameDisplay').innerText = db.settings.storeName; saveUserState(); alert('تم الحفظ'); };
+        window.saveSettings = () => { db.settings.storeName = document.getElementById('settingStoreName').value.trim() || 'المحاسبي'; db.settings.subtitle = document.getElementById('settingSubtitle').value.trim(); db.settings.phones = document.getElementById('settingPhones').value.trim(); db.settings.invoiceFooter = document.getElementById('settingInvoiceFooter').value.trim(); db.settings.wipePin = document.getElementById('settingWipePin').value.trim() || '1234'; document.getElementById('storeNameDisplay').innerText = db.settings.storeName; updateFolderStatusLabel(); saveUserState(); alert('تم الحفظ'); };
         window.wipeProgramData = () => { if (document.getElementById('wipeConfirmPin').value.trim() !== (db.settings.wipePin || '1234')) return alert('الرقم السري خطأ'); db.customers = []; db.suppliers = []; db.items = []; db.invoices = []; db.transactions = []; db.vouchers = []; saveUserState(); renderTables(); };
         function renderTables() {
             const tTypes = document.getElementById('table-item-types');
