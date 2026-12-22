@@ -22,7 +22,7 @@
         }
         body.dark-mode {
             --bg-light: #0f172a; --text-dark: #f1f5f9; --muted: #94a3b8;
-            --border: #334155; --panel-bg: #1e29b; --white: #1e293b;
+            --border: #334155; --panel-bg: #1e293b; --white: #1e293b;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { background: var(--bg-light); color: var(--text-dark); min-height: 100vh; transition: 0.2s; background-size: cover; background-position: center; background-attachment: fixed; }
@@ -192,6 +192,16 @@
                 </select>
             </div>
             <div class="form-group">
+                <label>عدد الفواتير المجانية (للمستخدم غير المشترك)</label>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <button type="button" class="btn btn-sm btn-danger" onclick="adjustFreeInvoices(-10)" title="نقص 10">-10</button>
+                    <button type="button" class="btn btn-sm btn-warn" onclick="adjustFreeInvoices(-1)" title="نقص 1">-</button>
+                    <input type="number" id="editUserMaxFreeInvoices" min="0" value="50" style="text-align:center;font-weight:bold;">
+                    <button type="button" class="btn btn-sm btn-success" onclick="adjustFreeInvoices(1)" title="زيادة 1">+</button>
+                    <button type="button" class="btn btn-sm btn-accent" onclick="adjustFreeInvoices(10)" title="زيادة 10">+10</button>
+                </div>
+            </div>
+            <div class="form-group">
                 <label>الأجهزة المرتبطة حالياً (بحد أقصى 2)</label>
                 <div style="display:flex;gap:8px;align-items:center;">
                     <input type="text" id="editUserDeviceDisplay" readonly>
@@ -200,7 +210,7 @@
             </div>
             <label class="checkbox-row">
                 <input type="checkbox" id="editUserUnlimited" onchange="toggleDurationInputs()">
-                <span>فتح بدون قيود (تجاوز حد 50 فاتورة والمدة)</span>
+                <span>فتح بدون قيود (تجاوز حد الفواتير والمدة)</span>
             </label>
             <div class="inv-grid-2" id="editDurationBox">
                 <div class="form-group">
@@ -246,7 +256,7 @@
 
     <div id="paywallScreen" class="paywall-screen">
         <div class="paywall-box">
-            <h2 style="color:var(--danger);margin-bottom:6px;">🔒 انتهت الصلاحية أو حد 50 فاتورة</h2>
+            <h2 style="color:var(--danger);margin-bottom:6px;">🔒 انتهت الصلاحية أو حد الفواتير المجانية</h2>
             <p id="paywallReason" style="font-size:13px;color:var(--muted);margin-bottom:12px;"></p>
 
             <p style="font-size:13px;font-weight:bold;margin-bottom:6px;">1. اختر المدة المناسبة:</p>
@@ -893,12 +903,7 @@
                         allUsersCache[idx] = { ...allUsersCache[idx], ...currentUser };
                         localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
                     }
-                    const licEl = document.getElementById('sideLicense');
-                    if (licEl) {
-                        licEl.innerText = currentUser.unlimitedAccess
-                            ? 'فتح بدون قيود (غير محدود)'
-                            : `فواتير: ${currentUser.invoicesUsed || 0}/${currentUser.maxFreeInvoices || 50}`;
-                    }
+                    updateSideLicenseText();
                 }
             } catch (e) {}
 
@@ -911,6 +916,20 @@
         window.addEventListener('online', () => {
             syncPendingOfflineData().then(() => syncRemoteProfileLicense());
         });
+
+        function updateSideLicenseText() {
+            const licEl = document.getElementById('sideLicense');
+            if (!licEl || !currentUser) return;
+            if (currentUser.unlimitedAccess) {
+                licEl.innerText = 'فتح بدون قيود (غير محدود)';
+            } else if (currentUser.isSubscribed) {
+                licEl.innerText = currentUser.expiresAt
+                    ? `مشترك حتى: ${new Date(currentUser.expiresAt).toLocaleDateString('ar-EG')}`
+                    : 'مشترك (بلا انتهاء)';
+            } else {
+                licEl.innerText = `فواتير مجانية: ${currentUser.invoicesUsed || 0}/${currentUser.maxFreeInvoices ?? 50}`;
+            }
+        }
 
         function ensureDbShape() {
             const empty = createEmptyDb();
@@ -925,13 +944,23 @@
             if (u.isAdminView) return { ok: true };
             if (u.status === 'disabled') return { ok: false, reason: 'تم تعطيل حسابك من قِبل الإدارة.' };
             if (u.unlimitedAccess) return { ok: true };
+            // عند الاشتراك (الشراء): التعامل بالمدة فقط وليس بعدد الفواتير
+            if (u.isSubscribed) {
+                if (u.expiresAt && new Date() > new Date(u.expiresAt)) {
+                    return { ok: false, reason: 'انتهت مدة اشتراكك. يرجى تجديد الباقة.' };
+                }
+                return { ok: true };
+            }
+            // للمستخدم المجاني (قبل الشراء): يتحقق من المدة ومن حد الفواتير المجانية
             if (u.expiresAt && new Date() > new Date(u.expiresAt)) return { ok: false, reason: 'انتهت مدة الصلاحية.' };
-            if (!u.isSubscribed && (u.invoicesUsed || 0) >= (u.maxFreeInvoices ?? 50)) return { ok: false, reason: 'تم الوصول للحد المجاني (50 فاتورة).' };
+            const maxFree = Number(u.maxFreeInvoices ?? 50);
+            if ((u.invoicesUsed || 0) >= maxFree) return { ok: false, reason: `تم الوصول للحد المجاني (${maxFree} فاتورة).` };
             return { ok: true };
         }
         function isExpiredUser(u) {
             if (u.unlimitedAccess || u.status === 'disabled') return false;
-            return (!u.isSubscribed && (u.invoicesUsed || 0) >= (u.maxFreeInvoices ?? 50)) || (u.expiresAt && new Date() > new Date(u.expiresAt));
+            if (u.isSubscribed) return !!(u.expiresAt && new Date() > new Date(u.expiresAt));
+            return ((u.invoicesUsed || 0) >= Number(u.maxFreeInvoices ?? 50)) || (u.expiresAt && new Date() > new Date(u.expiresAt));
         }
         function formatUserExpiry(u) {
             if (u.unlimitedAccess) return '<span class="badge badge-unlimited">غير محدود</span>';
@@ -1271,7 +1300,7 @@
             if (!lic.ok) { document.getElementById('appScreen').style.display = 'none'; document.getElementById('paywallScreen').style.display = 'flex'; document.getElementById('paywallReason').innerText = lic.reason; renderPlans(); return; }
             document.getElementById('paywallScreen').style.display = 'none'; document.getElementById('appScreen').style.display = 'flex';
             document.getElementById('sideName').innerText = currentUser.name; document.getElementById('sideUserId').innerText = `ID: ${currentUser.id || '-'}`; document.getElementById('sideEmail').innerText = currentUser.email || currentUser.phone;
-            document.getElementById('sideLicense').innerText = currentUser.unlimitedAccess ? 'فتح بدون قيود (غير محدود)' : `فواتير: ${currentUser.invoicesUsed || 0}/${currentUser.maxFreeInvoices || 50}`;
+            updateSideLicenseText();
             const bl = document.getElementById('backupUserLabel'); if (bl) bl.innerText = `${currentUser.name} (${currentUser.id || currentUser.uid})`;
             document.getElementById('backToAdminNav').style.display = isAdminSession ? 'flex' : 'none';
             document.body.classList.toggle('dark-mode', !!db.settings.darkMode);
@@ -1349,6 +1378,12 @@
             </tr>`;
             }).join('') : '<tr><td colspan="9" style="text-align:center;">لا يوجد مستخدمون مسجلون</td></tr>';
         };
+        window.adjustFreeInvoices = delta => {
+            const inp = document.getElementById('editUserMaxFreeInvoices');
+            if (!inp) return;
+            const current = Math.max(0, parseInt(inp.value, 10) || 0);
+            inp.value = Math.max(0, current + delta);
+        };
         window.toggleDurationInputs = () => {
             const isUnlim = document.getElementById('editUserUnlimited').checked;
             const dType = document.getElementById('editUserDurationType').value;
@@ -1366,6 +1401,7 @@
             document.getElementById('editUserEmail').value = u.email || '';
             document.getElementById('editUserPass').value = u.password || '';
             document.getElementById('editUserStatus').value = u.status || 'active';
+            document.getElementById('editUserMaxFreeInvoices').value = Number(u.maxFreeInvoices ?? 50);
             document.getElementById('editUserDeviceDisplay').value = devs.length ? `مرتبط (${devs.length}/${maxDevs}): ${devs.map(d => d.id).join(' , ')}` : 'غير مرتبط بأي جهاز';
             document.getElementById('editUserUnlimited').checked = !!u.unlimitedAccess;
             document.getElementById('editUserDurationType').value = 'keep';
@@ -1454,6 +1490,7 @@
             u.email = document.getElementById('editUserEmail').value.trim();
             u.password = document.getElementById('editUserPass').value.trim();
             u.status = document.getElementById('editUserStatus').value;
+            u.maxFreeInvoices = Math.max(0, parseInt(document.getElementById('editUserMaxFreeInvoices').value, 10) || 0);
             u.unlimitedAccess = document.getElementById('editUserUnlimited').checked;
             const dType = document.getElementById('editUserDurationType').value, dVal = Math.max(1, +document.getElementById('editUserDurationValue').value || 1);
             if (u.unlimitedAccess || dType === 'forever') { u.expiresAt = null; u.isSubscribed = true; }
@@ -1502,26 +1539,51 @@
                     <td>
                         <button class="btn btn-sm btn-success" onclick="window.setRequestStatus(${i}, 'مفعّل')">تفعيل</button>
                         <button class="btn btn-sm btn-danger" onclick="window.setRequestStatus(${i}, 'معطل')">تعطيل</button>
+                        <button class="btn btn-sm btn-pdf" onclick="window.deleteRequest(${i})">حذف</button>
                     </td>
                 </tr>
             `).join('') : '<tr><td colspan="7" style="text-align:center;">لا توجد طلبات حالياً</td></tr>';
 
             window.setRequestStatus = async (i, newStatus) => {
-                const req = adminConfig.requests[i]; req.status = newStatus; localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig));
+                const req = adminConfig.requests[i];
+                if (!req) return;
+                req.status = newStatus;
+                localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig));
                 if (rtdbReady && navigator.onLine && req.key) await update(ref(rtdb, `subscription_requests/${req.key}`), { status: newStatus });
                 const u = allUsersCache.find(x => x.uid === req.uid);
                 if (u) {
                     if (newStatus === 'مفعّل') {
+                        // التعامل بالمدة فقط عند الشراء وليس بزيادة عدد الفواتير
                         const exp = u.expiresAt && new Date(u.expiresAt) > new Date() ? new Date(u.expiresAt) : new Date();
                         exp.setMonth(exp.getMonth() + (monthsMap[req.planKey] || 1));
-                        u.expiresAt = exp.toISOString(); u.isSubscribed = true; u.status = 'active';
-                        u.maxFreeInvoices = (u.maxFreeInvoices || 50) + 500;
+                        u.expiresAt = exp.toISOString();
+                        u.isSubscribed = true;
+                        u.status = 'active';
                     } else {
-                        u.isSubscribed = false; u.unlimitedAccess = false; u.status = 'disabled';
+                        u.isSubscribed = false;
+                        u.unlimitedAccess = false;
+                        u.status = 'disabled';
                     }
                     await persistUserProfile(u);
                 }
                 updateAdminStats(); renderAdminUsers(); renderAdminRequests();
+            };
+
+            window.deleteRequest = async (i) => {
+                const req = adminConfig.requests[i];
+                if (!req) return;
+                if (!confirm(`هل أنت متأكد من حذف طلب "${req.name || req.email || 'المستخدم'}" نهائياً؟`)) return;
+                adminConfig.requests.splice(i, 1);
+                localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig));
+                if (rtdbReady && navigator.onLine && req.key) {
+                    try {
+                        await remove(ref(rtdb, `subscription_requests/${req.key}`));
+                    } catch (e) {
+                        alert('⚠️ تم الحذف محلياً فقط، تعذر الحذف من Firebase: ' + (e?.message || e));
+                    }
+                }
+                updateAdminStats();
+                renderAdminRequests();
             };
         }
 
